@@ -67,7 +67,18 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle assembleRelease -PversionCode=${{ github.run_number }} -PversionName=1.${{ github.run_number }}.0
+          if gradle assembleRelease --stacktrace -PversionCode=${{ github.run_number }} -PversionName=1.${{ github.run_number }}.0 > build.log 2>&1; then
+            cat build.log
+          else
+            tail -n 30 build.log
+            while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              line=${line//'::'/'%3A%3A'}
+              echo "::error::$line"
+            done < <(tail -n 12 build.log)
+            exit 1
+          fi
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/DraftLab.apk
 
       - name: Publish GitHub Release
