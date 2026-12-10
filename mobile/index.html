@@ -507,6 +507,7 @@ main{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)!important}
 #dl-landscape-gate .dl-gate-tip{display:flex;align-items:center;justify-content:center;gap:9px;margin:21px 0 0;padding:12px 14px;border:1px solid #303238;border-radius:14px;background:#17181c;color:#96a0ad;font-size:12px;line-height:1.4}
 #dl-landscape-gate .dl-gate-tip svg{flex:none;color:#e4e5ea}
 @media screen and (orientation:portrait){#dl-landscape-gate{display:flex}}
+body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 </style>
 </head>
 <body>
@@ -646,7 +647,7 @@ main{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)!important}
 <div class="sec" data-tab="ger"><button class="b" id="urs">Restaurar padrões</button></div>
 <div class="sec" data-tab="sob" data-t="Sobre o DraftLab"><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">O DraftLab é um editor para criar interfaces de jogos do Roblox e desenhar artes, direto no navegador, no computador ou no celular.</span></div>
 <div class="sec" data-tab="sob" data-t="Privacidade"><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">Seus projetos e sua chave de API ficam salvos só neste navegador. Nada é enviado a servidores, exceto os pedidos para a IA que você escolher.</span></div>
-<div class="sec" data-tab="sob" data-t="Versão"><b translate="no" style="font-size:15px">DraftLab 1.1</b><span class="hint">Novidades desta versão</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• O DraftLab funciona na horizontal; em pé, aparece um aviso para virar o celular.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Muito mais espaço para salvar projetos e desenhos.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Novas abas Guia e Sobre, com o guia aberto no primeiro acesso.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Traduções completas em inglês e espanhol.</span></div>
+<div class="sec" data-tab="sob" data-t="Versão"><b translate="no" style="font-size:15px">DraftLab 1.1</b><span class="hint">Novidades desta versão</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• O UI Editor funciona na horizontal; o Draw Mode também pode ser usado com o celular em pé.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Muito mais espaço para salvar projetos e desenhos.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Novas abas Guia e Sobre, com o guia aberto no primeiro acesso.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Traduções completas em inglês e espanhol.</span></div>
 <div class="sec" data-tab="sob" data-t="Créditos"><span class="hint">Feito por</span><b translate="no" style="font-size:15px">MaDev/Nijika</b><b translate="no" style="font-size:15px">Stryxx</b></div>
 </div>
 <div id="cp" hidden><canvas id="cpsv" width="480" height="300"></canvas><input type="range" id="cph" min="0" max="360" aria-label="Matiz"><div class="cprow"><i id="cpold" title="Cor original"></i><i id="cpnew" title="Nova cor"></i><input id="cpx" maxlength="7" aria-label="Hexadecimal" placeholder="#000000"><button class="b" id="cped" title="Pegar cor da tela">Conta-gotas</button></div>
@@ -2730,7 +2731,7 @@ try{if(!localStorage.getItem('draftlab-guide-seen')){localStorage.setItem('draft
     </svg>
     <div class="dl-gate-brand">DraftLab</div>
     <h1 id="dl-gate-title">Vire o celular</h1>
-    <p class="dl-gate-copy" id="dl-gate-copy">O DraftLab funciona somente com a tela na horizontal. Gire o aparelho para continuar.</p>
+    <p class="dl-gate-copy" id="dl-gate-copy">O UI Editor só funciona na horizontal. Para usar o Draw Mode em pé, abra-o na horizontal e depois vire o aparelho.</p>
     <div class="dl-gate-tip">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V4m0 0h4M4 4a8 8 0 1 1-1 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Se a tela não girar, ative a <b>Rotação automática</b> nas configurações rápidas.</span>
