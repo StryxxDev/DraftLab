@@ -31,6 +31,11 @@ jobs:
       - name: Extract corrected Android project
         run: unzip -o DraftLab_APK_GitHub_corrigido.zip -d project
 
+      - name: Sync remotely updateable web interface
+        run: |
+          cp mobile/index.html project/DraftLab_APK_GitHub/app/src/main/assets/index.html
+          cp mobile/draftlab-logo.png project/DraftLab_APK_GitHub/app/src/main/assets/draftlab-logo.png
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
