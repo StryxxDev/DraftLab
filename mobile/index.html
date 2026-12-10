@@ -495,6 +495,19 @@ main{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)!important}
 #cv.ano #selbar,#cv.ano #dock{display:none}
 @media(max-height:520px){#anim{height:calc(56*var(--uvh,1vh))}#anim>.anr{min-height:30px;padding:1px 8px}#ankr{min-height:0!important}}
 </style>
+
+<style id="draftlab-landscape-gate-style">
+#dl-landscape-gate{display:none;position:fixed;inset:0;z-index:2147483647;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;background:radial-gradient(ellipse at 50% 20%,#1a2530 0%,#0a0d12 70%);color:#f2f5f8;font-family:Inter,Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;touch-action:none}
+#dl-landscape-gate *{box-sizing:border-box}
+#dl-landscape-gate .dl-gate-card{width:min(100%,390px);padding:30px 25px 27px;border:1px solid #29333e;border-radius:26px;background:linear-gradient(145deg,rgba(23,29,37,.96),rgba(12,15,20,.98));box-shadow:0 22px 70px rgba(0,0,0,.46)}
+#dl-landscape-gate .dl-gate-icon{display:block;width:88px;height:88px;margin:0 auto 17px;color:#c8f078;filter:drop-shadow(0 8px 20px rgba(200,240,120,.12))}
+#dl-landscape-gate .dl-gate-brand{color:#91e7c0;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+#dl-landscape-gate h1{margin:10px 0 9px;color:#f4f6f8;font-size:25px;line-height:1.2;font-weight:800;letter-spacing:-.035em}
+#dl-landscape-gate .dl-gate-copy{margin:0 auto;color:#b0b8c3;font-size:15px;line-height:1.55;max-width:300px}
+#dl-landscape-gate .dl-gate-tip{display:flex;align-items:center;justify-content:center;gap:9px;margin:21px 0 0;padding:12px 14px;border:1px solid #29313b;border-radius:14px;background:#11161d;color:#96a0ad;font-size:12px;line-height:1.4}
+#dl-landscape-gate .dl-gate-tip svg{flex:none;color:#c8f078}
+@media screen and (orientation:portrait){#dl-landscape-gate{display:flex}}
+</style>
 </head>
 <body>
 <header id="top">
@@ -633,7 +646,7 @@ main{grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)!important}
 <div class="sec" data-tab="ger"><button class="b" id="urs">Restaurar padrões</button></div>
 <div class="sec" data-tab="sob" data-t="Sobre o DraftLab"><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">O DraftLab é um editor para criar interfaces de jogos do Roblox e desenhar artes, direto no navegador, no computador ou no celular.</span></div>
 <div class="sec" data-tab="sob" data-t="Privacidade"><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">Seus projetos e sua chave de API ficam salvos só neste navegador. Nada é enviado a servidores, exceto os pedidos para a IA que você escolher.</span></div>
-<div class="sec" data-tab="sob" data-t="Versão"><b translate="no" style="font-size:15px">DraftLab 1.1</b><span class="hint">Novidades desta versão</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• A tela vira sozinha para o modo deitado no celular; o Draw Mode funciona em pé ou deitado.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Muito mais espaço para salvar projetos e desenhos.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Novas abas Guia e Sobre, com o guia aberto no primeiro acesso.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Traduções completas em inglês e espanhol.</span></div>
+<div class="sec" data-tab="sob" data-t="Versão"><b translate="no" style="font-size:15px">DraftLab 1.1</b><span class="hint">Novidades desta versão</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• O DraftLab funciona na horizontal; em pé, aparece um aviso para virar o celular.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Muito mais espaço para salvar projetos e desenhos.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Novas abas Guia e Sobre, com o guia aberto no primeiro acesso.</span><span class="hint" style="font-size:13px;line-height:1.5;color:var(--ink)">• Traduções completas em inglês e espanhol.</span></div>
 <div class="sec" data-tab="sob" data-t="Créditos"><span class="hint">Feito por</span><b translate="no" style="font-size:15px">MaDev/Nijika</b><b translate="no" style="font-size:15px">Stryxx</b></div>
 </div>
 <div id="cp" hidden><canvas id="cpsv" width="480" height="300"></canvas><input type="range" id="cph" min="0" max="360" aria-label="Matiz"><div class="cprow"><i id="cpold" title="Cor original"></i><i id="cpnew" title="Nova cor"></i><input id="cpx" maxlength="7" aria-label="Hexadecimal" placeholder="#000000"><button class="b" id="cped" title="Pegar cor da tela">Conta-gotas</button></div>
@@ -2029,7 +2042,7 @@ $('#zf').onclick=()=>animView(()=>fitTo(cur()?[cur()]:S.nodes));
 $('#snp').onclick=()=>{S.snap=!S.snap;UP.snap=S.snap;ui();applyPrefs()};
 const fsEl=document.documentElement,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const fsOk=!!(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen);
-function fsSync(){const on=!!fsOn(),b=$('#fs');b.innerHTML=ico(on?'exitfull':'full');b.title=on?'Sair da tela cheia':'Tela cheia';b.setAttribute('aria-label',b.title);b.classList.toggle('on',on);if(!on)try{screen.orientation.unlock()}catch(e){}[0,150,400,900].forEach(t=>setTimeout(relayout,t))}
+function fsSync(){const on=!!fsOn(),b=$('#fs');b.innerHTML=ico(on?'exitfull':'full');b.title=on?'Sair da tela cheia':'Tela cheia';b.setAttribute('aria-label',b.title);b.classList.toggle('on',on);[0,150,400,900].forEach(t=>setTimeout(relayout,t))}
 const setVH=()=>document.documentElement.style.setProperty('--vh',(innerHeight/((UP.ui||100)/100))+'px');
 const relayout=()=>{setVH();view();if(AR.open)aFit()};
 addEventListener('resize',relayout);addEventListener('orientationchange',()=>[0,200,600].forEach(t=>setTimeout(relayout,t)));
@@ -2037,7 +2050,7 @@ if(window.visualViewport)visualViewport.addEventListener('resize',relayout);
 setVH();
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{try{render()}catch(e){}});
 async function fsToggle(){if(!fsOk){toast('Tela cheia não é suportada neste navegador');return}
-try{if(fsOn())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{await(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl,{navigationUI:'hide'});try{await screen.orientation.lock('landscape')}catch(e){}}}catch(e){toast('Não foi possível entrar em tela cheia')}}
+try{if(fsOn())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{await(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl,{navigationUI:'hide'})}}catch(e){toast('Não foi possível entrar em tela cheia')}}
 $('#fs').onclick=fsToggle;
 document.addEventListener('fullscreenchange',fsSync);document.addEventListener('webkitfullscreenchange',fsSync);
 $('#th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=d==='dark'?'light':'dark';UP.theme=r.dataset.theme;applyPrefs();if(!$('#cfg').hidden)syncCfg()};
@@ -2633,7 +2646,7 @@ function zoom(k,x,y){const r=cv.getBoundingClientRect(),n=Math.min(8,Math.max(.1
 cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.9,e.clientX,e.clientY);draw()};
 const down=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
 function svg(){let defs='',n=0;const body=D.layers.filter(l=>l.vis).map(l=>{let acc='';for(const o of l.items){if(o.erase){const id='m'+n++;defs+=`<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${D.W}" height="${D.H}"><rect width="100%" height="100%" fill="#fff"/><path d="${d(o)}" fill="none" stroke="#000" stroke-opacity="${o.op}" stroke-width="${o.sw}" stroke-linecap="round" stroke-linejoin="round"/></mask>`;acc=`<g mask="url(#${id})">${acc}</g>`;continue}if(o.img){const i=img(o.img);acc+=`<image href="${o.img}" width="${i.width}" height="${i.height}" transform="matrix(${mat(o,i.width,i.height)})" opacity="${o.op}"/>`;continue}let f=o.fill||'none';if(o.fill&&o.fill2){const id='g'+n++;defs+=`<linearGradient id="${id}" x2="1" y2="1"><stop stop-color="${o.fill}"/><stop offset="1" stop-color="${o.fill2}"/></linearGradient>`;f=`url(#${id})`}let sk=o.sw?o.stroke:'none';if(o.tx&&window.TEXS?.[o.tx]){const pat=(col,fill)=>{const id='t'+n++,a=tile(o.tx,col,fill);defs+=`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${a.width}" height="${a.height}"><image href="${a.toDataURL()}" width="${a.width}" height="${a.height}"/></pattern>`;return`url(#${id})`};if(o.fill)f=pat(o.fill,true);if(o.sw)sk=pat(o.stroke,false)}acc+=`<path d="${d(o)}" fill="${f}" stroke="${sk}" stroke-width="${o.sw}" opacity="${o.op}" stroke-linecap="round" stroke-linejoin="round"${o.br==='dots'?` stroke-dasharray=".1 ${o.sw*2}"`:o.br==='dash'?` stroke-dasharray="${o.sw*3} ${o.sw*2}"`:''}${o.br==='neon'?` style="filter:drop-shadow(0 0 ${o.sw*.75}px ${o.stroke})"`:o.br==='soft'?` style="filter:blur(${o.sw*.25}px)"`:o.br==='hl'?' style="mix-blend-mode:multiply"':o.sh?' style="filter:drop-shadow(0 8px 9px #0006)"':''}/>`}return`<g opacity="${l.op??1}" style="filter:${l.fx||'none'};mix-blend-mode:${l.mode&&l.mode!=='source-over'?l.mode:'normal'}">${acc}</g>`}).join('');return`<svg xmlns="http://www.w3.org/2000/svg" width="${D.W}" height="${D.H}" viewBox="0 0 ${D.W} ${D.H}"><defs>${defs}</defs>${D.bg==='none'?'':`<rect width="100%" height="100%" fill="${D.bg||'#fff'}"/>`}${body}</svg>`}
-function open(doc){D=doc;L=0;sel=[];pen=null;hist=[JSON.stringify(D.layers)];hi=0;Q('#dm').hidden=false;Q('#dsend').hidden=!D.pid||Q('#home').hidden===false;try{screen.orientation.unlock()}catch(e){}Q('#dm').classList.remove('pv');Q('#dnm').value=D.name;Q('#dly').hidden=true;sheet();Q('#dsz').value='';Q('#dtr').checked=D.bg==='none';Q('#dbg').value=D.bg&&D.bg!=='none'?D.bg:'#ffffff';Z=Math.min(cv.clientWidth/D.W,cv.clientHeight/D.H)*.92;PX=(cv.clientWidth-D.W*Z)/2;PY=(cv.clientHeight-D.H*Z)/2;pick(tool);panel()}
+function open(doc){D=doc;L=0;sel=[];pen=null;hist=[JSON.stringify(D.layers)];hi=0;Q('#dm').hidden=false;Q('#dsend').hidden=!D.pid||Q('#home').hidden===false;Q('#dm').classList.remove('pv');Q('#dnm').value=D.name;Q('#dly').hidden=true;sheet();Q('#dsz').value='';Q('#dtr').checked=D.bg==='none';Q('#dbg').value=D.bg&&D.bg!=='none'?D.bg:'#ffffff';Z=Math.min(cv.clientWidth/D.W,cv.clientHeight/D.H)*.92;PX=(cv.clientWidth-D.W*Z)/2;PY=(cv.clientHeight-D.H*Z)/2;pick(tool);panel()}
 const make=(W=1080,H=1080)=>{const x={id:uid(),name:'Desenho '+(docs.length+1),W,H,layers:[{name:'Camada 1',vis:true,lock:false,items:[]}]};docs.unshift(x);open(x);save()};
 let br='';const SZ={pencil:8,eraser:30};
 const sheet=id=>document.querySelectorAll('.shx').forEach(s=>s.hidden=s.id!==id||!s.hidden);
@@ -2657,7 +2670,7 @@ docs.unshift(x)}open(x);save()};
 const A={send(){const c=flat(false);Promise.all(Object.values(IMG).map(i=>i.decode().catch(()=>{}))).then(()=>{const r=flat(false);A.home();window.insertArt(r)})},jpg(){flat(true).toBlob(b=>down(D.name+'.jpg',b),'image/jpeg',.92)},
 share(){flat(false).toBlob(async b=>{const f=new File([b],D.name+'.png',{type:'image/png'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:D.name});else down(f.name,b)}catch(e){if(e.name!=='AbortError')down(f.name,b)}})},
 rot90(){move((x,y,b)=>[b.x+b.w/2-(y-b.y-b.h/2),b.y+b.h/2+(x-b.x-b.w/2)])},flipx(){move((x,y,b)=>[2*b.x+b.w-x,y])},flipy(){move((x,y,b)=>[x,2*b.y+b.h-y])},center(){move((x,y,b)=>[x+D.W/2-b.x-b.w/2,y+D.H/2-b.y-b.h/2])},
-all(){sel=D.layers[L].items.filter(o=>!o.erase);pick('select')},fit(){Z=Math.min(cv.clientWidth/D.W,cv.clientHeight/D.H)*.92;PX=(cv.clientWidth-D.W*Z)/2;PY=(cv.clientHeight-D.H*Z)/2;draw()},home(){finish(false);Q('#dm').hidden=true;list();if(document.fullscreenElement)screen.orientation?.lock?.('landscape').catch(()=>{})},undo:()=>time(-1),redo:()=>time(1),copy(){clip=cp(sel)},paste(){if(!clip.length)return;const c=cp(clip),gid=uid();c.forEach(o=>{if(o.gid)o.gid=gid;map(o,(x,y)=>[x+24,y+24])});D.layers[L].items.push(...c);sel=c;commit()},dup(){A.copy();A.paste()},
+all(){sel=D.layers[L].items.filter(o=>!o.erase);pick('select')},fit(){Z=Math.min(cv.clientWidth/D.W,cv.clientHeight/D.H)*.92;PX=(cv.clientWidth-D.W*Z)/2;PY=(cv.clientHeight-D.H*Z)/2;draw()},home(){finish(false);Q('#dm').hidden=true;list();},undo:()=>time(-1),redo:()=>time(1),copy(){clip=cp(sel)},paste(){if(!clip.length)return;const c=cp(clip),gid=uid();c.forEach(o=>{if(o.gid)o.gid=gid;map(o,(x,y)=>[x+24,y+24])});D.layers[L].items.push(...c);sel=c;commit()},dup(){A.copy();A.paste()},
 del(){D.layers[L].items=D.layers[L].items.filter(o=>!sel.includes(o));sel=[];commit()},multi(b){multi=!multi;b.classList.toggle('on',multi)},snap(b){snap=!snap;b.classList.toggle('on',snap);draw()},group(){const id=uid();sel.forEach(o=>o.gid=id);commit()},ungroup(){sel.forEach(o=>delete o.gid);commit()},
 front(){const l=D.layers[L];l.items=[...l.items.filter(o=>!sel.includes(o)),...sel];commit()},back(){const l=D.layers[L];l.items=[...sel,...l.items.filter(o=>!sel.includes(o))];commit()},layers(){sheet();Q('#dly').hidden=!Q('#dly').hidden;panel()},addimg(){Q('#dimg').click()},
 png(){full.width=D.W;full.height=D.H;const c=full.getContext('2d');art(c);if(D.bg!=='none'){c.globalCompositeOperation='destination-over';c.fillStyle=D.bg||'#fff';c.fillRect(0,0,D.W,D.H);c.globalCompositeOperation='source-over'}full.toBlob(b=>down(D.name+'.png',b))},svg(){down(D.name+'.svg',new Blob([svg()],{type:'image/svg+xml'}))},json(){down(D.name+'.json',new Blob([JSON.stringify(D)],{type:'application/json'}))},imp(){Q('#dfi').click()},prev(){Q('#dm').classList.toggle('pv');draw()}};
@@ -2704,54 +2717,25 @@ const go=t=>{const c=document.getElementById('cfg');if(c.hidden)document.getElem
 /* primeiro acesso: abre o Guia uma vez */
 try{if(!localStorage.getItem('draftlab-guide-seen')){localStorage.setItem('draftlab-guide-seen','1');setTimeout(()=>go('gui'),300)}}catch(e){}})();
 </script>
-<script type="text/dl-defer">
-/* Celular em pé: o app vira sozinho para paisagem (exceto no Draw Mode) */
-(()=>{
-const de=document.documentElement,touch=matchMedia('(pointer:coarse)').matches;
-const mq=matchMedia('(orientation:portrait) and (max-width:700px)');
-const pd=(o,k)=>{for(let p=o;p;p=Object.getPrototypeOf(p)){const d=Object.getOwnPropertyDescriptor(p,k);if(d)return d}};
-const iw=pd(window,'innerWidth'),ih=pd(window,'innerHeight');
-const oW=()=>iw&&iw.get?iw.get.call(window):de.clientWidth,oH=()=>ih&&ih.get?ih.get.call(window):de.clientHeight;
-let R=false;
-const st=document.createElement('style'),sz=document.createElement('style');
-st.textContent='html.r90{--uvh:1vw;--uvw:1vh;overflow:hidden}html.r90 body{position:fixed!important;top:0!important;left:0!important;right:auto!important;bottom:auto!important;margin:0!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;transform-origin:0 0;transform:rotate(90deg) translateY(-100%);overflow:hidden}';
-document.head.append(st,sz);
-try{Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>R?oH():oW()});Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>R?oW():oH()})}catch(e){}
-/* coordenadas de toque/mouse convertidas para a tela girada */
-const swap=(P,kx,ky)=>{if(!P)return;const dx=pd(P,kx),dy=pd(P,ky);if(!dx||!dy||!dx.get||!dy.get)return;
-Object.defineProperty(P,kx,{configurable:true,enumerable:true,get(){return R?dy.get.call(this):dx.get.call(this)}});
-Object.defineProperty(P,ky,{configurable:true,enumerable:true,get(){return R?oW()-dx.get.call(this):dy.get.call(this)}})};
-const ME=window.MouseEvent&&MouseEvent.prototype,TO=window.Touch&&Touch.prototype;
-[['clientX','clientY'],['pageX','pageY'],['x','y']].forEach(([a,b])=>swap(ME,a,b));
-[['clientX','clientY'],['pageX','pageY']].forEach(([a,b])=>swap(TO,a,b));
-if(ME){const mx=pd(ME,'movementX'),my=pd(ME,'movementY');if(mx&&my&&mx.get){Object.defineProperty(ME,'movementX',{configurable:true,get(){return R?my.get.call(this):mx.get.call(this)}});Object.defineProperty(ME,'movementY',{configurable:true,get(){return R?-mx.get.call(this):my.get.call(this)}})}}
-const conv=r=>{const w=oW();return new DOMRect(r.top,w-r.right,r.height,r.width)};
-const gbr=Element.prototype.getBoundingClientRect,gcr=Element.prototype.getClientRects;
-Element.prototype.getBoundingClientRect=function(){const r=gbr.call(this);return R&&this!==de?conv(r):r};
-Element.prototype.getClientRects=function(){const l=gcr.call(this);return R&&this!==de?Array.from(l,conv):l};
-const efp=Document.prototype.elementFromPoint,efps=Document.prototype.elementsFromPoint;
-Document.prototype.elementFromPoint=function(x,y){return R?efp.call(this,oW()-y,x):efp.call(this,x,y)};
-if(efps)Document.prototype.elementsFromPoint=function(x,y){return R?efps.call(this,oW()-y,x):efps.call(this,x,y)};
-/* media queries de largura/altura passam a valer para a tela girada */
-const MT=new WeakMap();
-const flip=t=>t.replace(/width|height/g,m=>m==='width'?'height':'width').replace(/portrait|landscape/g,m=>m==='portrait'?'landscape':'portrait');
-function media(rules){for(const r of rules){if(r.media&&r.cssRules){let o=MT.get(r);if(o==null){o=r.media.mediaText;MT.set(r,o)}if(/width|height|orientation/.test(o)){const t=R?flip(o):o;if(r.media.mediaText!==t)r.media.mediaText=t}}if(r.cssRules)media(r.cssRules)}}
-function allMedia(){for(const sh of document.styleSheets){if(sh.ownerNode===st||sh.ownerNode===sz)continue;try{media(sh.cssRules)}catch(e){}}}
-/* tamanho do app girado, já descontando o zoom da interface (DPI) */
-let last='';
-function size(){const z=parseFloat(getComputedStyle(de).zoom)||1,t=`html.r90 body{width:${oH()/z}px!important;height:${oW()/z}px!important}`;if(t!==last){last=t;sz.textContent=t}}
-const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden};
-const inDraw=()=>vis('dm')||vis('dnew');
-function apply(){size();const on=touch&&mq.matches&&!inDraw();if(on===R)return;R=on;de.classList.toggle('r90',on);allMedia();[0,120,400].forEach(t=>setTimeout(()=>dispatchEvent(new Event('resize')),t))}
-addEventListener('resize',e=>{if(e.isTrusted)apply()});
-mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply);
-new MutationObserver(size).observe(de,{attributes:true,attributeFilter:['style']});
-const mo=new MutationObserver(apply);
-const watch=()=>['dm','dnew'].forEach(id=>{const e=document.getElementById(id);if(e&&!e.dataset.rw){e.dataset.rw=1;mo.observe(e,{attributes:true,attributeFilter:['hidden']})}});
-watch();new MutationObserver(ms=>{watch();if(R&&ms.some(m=>[...m.addedNodes].some(n=>n.nodeName==='STYLE'||n.nodeName==='LINK')))allMedia()}).observe(document,{childList:true,subtree:true});
-apply();
-})();
-</script>
+
+
+<div id="dl-landscape-gate" role="dialog" aria-modal="true" aria-labelledby="dl-gate-title" aria-describedby="dl-gate-copy">
+  <div class="dl-gate-card">
+    <svg class="dl-gate-icon" viewBox="0 0 96 96" fill="none" aria-hidden="true">
+      <rect x="31" y="17" width="34" height="58" rx="7" stroke="currentColor" stroke-width="3.5"/>
+      <path d="M42 23h12M45 68h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 38a31 31 0 0 1 52-14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="m68 15 5 10 10-4" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="dl-gate-brand">DraftLab</div>
+    <h1 id="dl-gate-title">Vire o celular</h1>
+    <p class="dl-gate-copy" id="dl-gate-copy">O DraftLab funciona somente com a tela na horizontal. Gire o aparelho para continuar.</p>
+    <div class="dl-gate-tip">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8V4m0 0h4M4 4a8 8 0 1 1-1 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Se a tela não girar, ative a <b>Rotação automática</b> nas configurações rápidas.</span>
+    </div>
+  </div>
+</div>
 </body>
 </html>
 <script>
