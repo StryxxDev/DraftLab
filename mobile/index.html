@@ -1570,7 +1570,7 @@ $('#ulang').onchange=e=>setLang(e.target.value);
 const lgm=$('#lgm');$('#hlg').onclick=$('#lgb').onclick=e=>{e.stopPropagation();lgm.innerHTML='';LANGS.forEach(([k,n])=>{const b=document.createElement('button');b.type='button';b.className=k===LANG?'on':'';b.innerHTML=`<span>${n}</span><span>${k===LANG?'✓':''}</span>`;b.onclick=()=>{setLang(k);lgm.hidden=true};lgm.append(b)});lgm.hidden=!lgm.hidden};
 document.addEventListener('pointerdown',e=>{if(!lgm.hidden&&!lgm.contains(e.target)&&e.target.closest('#lgb,#hlg')==null)lgm.hidden=true},true);
 /* abas e painéis */
-const UI2={tab:'chat',nol:0,nor:0};try{Object.assign(UI2,JSON.parse(localStorage.getItem('ligma-ui2')||'{}'))}catch(e){}
+const UI2={tab:'lay',nol:0,nor:0};try{Object.assign(UI2,JSON.parse(localStorage.getItem('ligma-ui2')||'{}'));if(localStorage.getItem('draftlab-explorer-left-defaulted')!=='1'){UI2.tab='lay';localStorage.setItem('draftlab-explorer-left-defaulted','1')}}catch(e){}
 function ui2(){$('#chat').hidden=UI2.tab!=='chat';$('#lw').hidden=UI2.tab!=='lay';$('#tbc').classList.toggle('on',UI2.tab==='chat');$('#tbe').classList.toggle('on',UI2.tab==='lay');document.body.classList.toggle('nol',!!UI2.nol);document.body.classList.toggle('nor',!!UI2.nor);$('#tgl').classList.toggle('on',!UI2.nol);$('#tgr').classList.toggle('on',!UI2.nor);try{localStorage.setItem('ligma-ui2',JSON.stringify(UI2))}catch(e){}setTimeout(()=>dispatchEvent(new Event('resize')),30)}
 $('#tbc').onclick=()=>{UI2.tab='chat';ui2()};$('#tbe').onclick=()=>{UI2.tab='lay';ui2()};
 $('#tgl').onclick=()=>{UI2.nol=UI2.nol?0:1;ui2()};$('#tgr').onclick=()=>{UI2.nor=UI2.nor?0:1;ui2()};
