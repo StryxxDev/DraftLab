@@ -108,7 +108,8 @@ input[type=checkbox]{width:auto}
 :root{--in:#f1f2f8}
 :root[data-theme=dark]{--bg:#0e1017;--pn:#161926;--in:#1f2335;--ink:#e9ebf7;--mut:#8b91b0;--ln:#262b40;--ac:#7c6cff;--dot:#252a42}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--in:#1f2335}}
-*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent;-webkit-tap-highlight-color:transparent}
+:focus:not(:focus-visible){outline:none}
 body{font:500 12px var(--ff)}
 #top{height:46px;padding:0 12px;gap:6px;flex-shrink:0;background:var(--pn)}
 #top>*{flex-shrink:0}
