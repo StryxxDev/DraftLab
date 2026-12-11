@@ -8,6 +8,3 @@ A interface de atualização comunica com o Android por `DraftLabAndroid.downloa
 
 
 No celular, o UI Editor pede a orientação horizontal. O Draw Mode é a única tela liberada para uso em orientação vertical; para acessá-lo, entre no Draw Mode e então vire o aparelho.
-
-
-As releases also include `DraftLab-arm64-v8a.apk`, `DraftLab-armeabi-v7a.apk`, `DraftLab-x86_64.apk`, and `DraftLab-x86.apk` alongside the universal `DraftLab.apk`. Since this app currently contains no native `.so` libraries, ABI variants are for matching device architecture and do not by themselves improve performance or reduce app code.

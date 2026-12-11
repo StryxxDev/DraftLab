@@ -59,7 +59,7 @@ jobs:
           test -n "$KEY_ALIAS" || { echo "KEY_ALIAS ausente ou vazio"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "KEY_PASSWORD ausente ou vazio"; exit 1; }
 
-      - name: Build signed universal and ABI APKs
+      - name: Build signed APK
         working-directory: project/DraftLab_APK_GitHub
         env:
           KEYSTORE_FILE: ${{ github.workspace }}/project/release.jks
@@ -79,14 +79,7 @@ jobs:
             done < <(tail -n 12 build.log)
             exit 1
           fi
-          APK_DIR=app/build/outputs/apk/release
-          test -f "$APK_DIR/app-universal-release.apk" || { echo "APK universal não foi gerado"; find "$APK_DIR" -maxdepth 1 -type f -print; exit 1; }
-          cp "$APK_DIR/app-universal-release.apk" "$APK_DIR/DraftLab.apk"
-          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
-            source_apk="$APK_DIR/app-${abi}-release.apk"
-            test -f "$source_apk" || { echo "APK da arquitetura $abi não foi gerado"; find "$APK_DIR" -maxdepth 1 -type f -print; exit 1; }
-            cp "$source_apk" "$APK_DIR/DraftLab-${abi}.apk"
-          done
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/DraftLab.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -96,10 +89,6 @@ jobs:
           generate_release_notes: true
           files: |
             project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-arm64-v8a.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-armeabi-v7a.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-x86_64.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-x86.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -109,7 +98,3 @@ jobs:
           name: DraftLab-release-apk
           path: |
             project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-arm64-v8a.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-armeabi-v7a.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-x86_64.apk
-            project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab-x86.apk
