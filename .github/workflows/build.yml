@@ -106,7 +106,7 @@ jobs:
           ## Beta and in-app updates
           This is a beta release. DraftLab is actively being improved as we fix bugs and refine stability.
 
-          When an update is available, open DraftLab while connected to the internet and tap **Update now** in the in-app prompt. The update prompt is shown automatically; you do not need to check the release page manually.
+          When an update is available, open DraftLab while connected to the internet and tap **Update now** in the in-app prompt. Choosing **Not now** dismisses it only for the current session: the prompt returns on the next launch and keeps returning until the update is installed. After installation, it stays hidden until a newer update is released.
           NOTES
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "DraftLab v1.${{ github.run_number }}.0 Beta" --notes-file release-notes.md
 
