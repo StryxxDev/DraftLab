@@ -376,6 +376,12 @@ body.nor #panel{display:none}
 #cfg,.hc{border-radius:calc(var(--r,6px)*1.6)}
 .sec[data-t]{border-bottom-color:var(--ln)}
 #uib{font:800 13px var(--ff)}
+#fontMenu{position:fixed;z-index:1000;width:min(330px,calc(100vw - 24px));max-height:min(72vh,560px);overflow:auto;background:var(--pn);color:var(--ink);border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 42px rgba(20,24,40,.24);padding:10px;box-sizing:border-box}
+.font-menu-head{display:grid;gap:3px;padding:4px 5px 10px;border-bottom:1px solid var(--ln);margin-bottom:8px}
+.font-menu-head strong{font-size:14px}.font-menu-head span{font-size:11px;line-height:1.4;color:var(--mut)}
+.font-group{margin:8px 0}.font-group-title{padding:3px 6px;color:var(--mut);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}
+.font-choice{display:block;width:100%;text-align:left;padding:7px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;font-size:15px;line-height:1.3}
+.font-choice:hover{background:var(--bg)}.font-choice.on{background:var(--bg);border-color:var(--ac);color:var(--ac)}
 .uis{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center}
 .uis b{text-align:center;font-size:24px;font-variant-numeric:tabular-nums}
 </style>
@@ -530,12 +536,13 @@ body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 <button class="ib on" id="snp" data-i="grid" title="Alinhar à grade" aria-label="Alinhar à grade"></button>
 <button class="ib" id="fs" data-i="full" title="Tela cheia" aria-label="Tela cheia"></button>
 <button class="ib" id="lgb" type="button" title="Idioma" aria-label="Idioma"></button>
-<button class="ib" id="uib" type="button" title="Edit UI Scale" aria-label="Edit UI Scale" translate="no">Aa</button><button class="ib" id="cfgb" data-i="gear" title="Configurações" aria-label="Configurações"></button>
+<button class="ib" id="uib" type="button" title="Escolher fonte" aria-label="Escolher fonte" aria-haspopup="dialog" aria-controls="fontMenu" aria-expanded="false" translate="no">Aa</button><button class="ib" id="cfgb" data-i="gear" title="Configurações" aria-label="Configurações"></button>
 <button class="ib" id="th" data-i="theme" title="Tema" aria-label="Tema"></button>
 <button class="ib" id="js" data-i="project" title="Projeto: copiar ou importar" aria-label="Projeto"></button>
 <button class="ib" id="tgr" type="button" title="Mostrar ou esconder o painel de propriedades" aria-label="Painel direito"></button>
 <button class="b on" id="ex"><span data-i="download" style="display:grid"></span>Exportar</button>
 </header>
+<div id="fontMenu" role="dialog" aria-label="Escolher fonte" hidden><div class="font-menu-head"><strong>Fonte</strong><span id="fontMenuHint">Aplique ao texto selecionado ou defina para novos textos.</span></div><div id="fontOptions"></div></div>
 <main>
 <aside id="explorer">
 <div class="ph ltabs" role="tablist"><button class="ltb on" id="tbc" role="tab" type="button">Chat</button><button class="ltb" id="tbe" role="tab" type="button">Explorer</button></div>
@@ -804,7 +811,8 @@ const cur=()=>S.nodes.find(n=>n.id===S.sel);
 const byId=id=>S.nodes.find(n=>n.id===id);
 const snapV=(v,e)=>S.snap&&!(e&&e.altKey)?Math.round(v/CFG.grid)*CFG.grid:Math.round(v);
 const clone=o=>JSON.parse(JSON.stringify(o));
-function mk(type,p={}){return{id:uid(),type,name:NAMES[type],x:0,y:0,w:100,h:100,fill:type==='frame'?'#ffffff':CFG.fill,fillOn:type!=='text',stroke:CFG.stroke,sw:0,r:0,op:1,sh:type==='frame'?'média':'nenhuma',vis:true,lock:false,parent:null,text:'Texto',fs:16,fw:500,color:CFG.ink,align:'left',ff:'Sans',fit:'cover',src:'',mods:[],cont:false,cls:'',fixH:false,tex:'none',closed:false,...p}}
+let chosenFont='Sans';
+function mk(type,p={}){return{id:uid(),type,name:NAMES[type],x:0,y:0,w:100,h:100,fill:type==='frame'?'#ffffff':CFG.fill,fillOn:type!=='text',stroke:CFG.stroke,sw:0,r:0,op:1,sh:type==='frame'?'média':'nenhuma',vis:true,lock:false,parent:null,text:'Texto',fs:16,fw:500,color:CFG.ink,align:'left',ff:chosenFont,fit:'cover',src:'',mods:[],cont:false,cls:'',fixH:false,tex:'none',closed:false,...p}}
 function add(n){n.type==='frame'?S.nodes.unshift(n):S.nodes.push(n)}
 const isC=n=>n.type==='frame'||!!n.cont;
 const under=(c,n)=>{for(let p=c,i=0;p&&i<60;i++,p=byId(p.parent))if(p.id===n.id)return true;return false};
@@ -1276,7 +1284,6 @@ $('#uui').oninput=e=>{$('#uuv').textContent=e.target.value+'%'};$('#uui').onchan
 $('#uum').onclick=()=>setUI(UP.ui-5);$('#uup').onclick=()=>setUI(UP.ui+5);
 $('#uauto').onclick=()=>{const w=innerWidth;setUI(w<600?90:w<1600?100:w<2200?125:150)};
 $('#urd').oninput=e=>{UP.radius=+e.target.value;applyPrefs()};$('#uol').oninput=e=>{UP.oled=e.target.checked;applyPrefs()};
-$('#uib').onclick=()=>{const c=$('#cfg');c.hidden=false;closeLib();syncCfg();c.scrollTop=0};
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||!e.altKey)return;const v={Equal:UP.ui+5,NumpadAdd:UP.ui+5,Minus:UP.ui-5,NumpadSubtract:UP.ui-5,Digit0:100,Numpad0:100}[e.code];if(v){e.preventDefault();e.stopImmediatePropagation();setUI(v)}},true);
 $$('[data-ui]').forEach(b=>b.onclick=()=>setUI(+b.dataset.ui));
 $('#ubg').oninput=e=>{UP.big=e.target.checked;applyPrefs()};
@@ -2092,6 +2099,11 @@ $('#fr').onclick=()=>order(true);$('#bk').onclick=()=>order(false);$('#du').oncl
 $$('[data-al]').forEach(b=>b.onclick=()=>{const n=cur(),p=n&&byId(n.parent);if(!n)return;if(!p){toast('Coloque o elemento dentro de um frame para alinhar');return}pushH();
 const a=b.dataset.al;if(a==='l')n.x=p.x;if(a==='ch')n.x=p.x+(p.w-n.w)/2;if(a==='r')n.x=p.x+p.w-n.w;if(a==='t')n.y=p.y;if(a==='cv')n.y=p.y+(p.h-n.h)/2;if(a==='b')n.y=p.y+p.h-n.h;render()});
 const bind={pname:['name'],pfill:['fill'],pstroke:['stroke'],ptext:['text'],pfw:['fw',Number],pff:['ff'],pcolor:['color'],palign:['align'],pfit:['fit'],psh:['sh'],pop:['op',v=>v/100],ptex:['tex']};
+const fontMenu=$('#fontMenu'),fontOptions=$('#fontOptions'),fontMenuHint=$('#fontMenuHint');
+function fontMenuSync(){const n=cur();fontMenuHint.textContent=n&&n.type==='text'?'A fonte será aplicada ao texto selecionado.':'Sem texto selecionado: a fonte será usada nos próximos textos.';fontOptions.textContent='';Object.entries(FONTG).forEach(([group,fonts])=>{const section=document.createElement('section');section.className='font-group';const title=document.createElement('div');title.className='font-group-title';title.textContent=group;section.append(title);fonts.forEach(item=>{const name=Array.isArray(item)?item[0]:item,b=document.createElement('button');b.type='button';b.className='font-choice'+((n&&n.type==='text'?n.ff:chosenFont)===name?' on':'');b.textContent=name;b.style.fontFamily=FONTS[name]||FONTS.Sans;b.setAttribute('aria-label','Fonte '+name);b.onclick=()=>{const target=cur();if(target&&target.type==='text'){pushH();target.ff=name;chosenFont=name;render();toast('Fonte aplicada: '+name)}else{chosenFont=name;toast('Fonte dos próximos textos: '+name)}fontMenu.hidden=true;$('#uib').setAttribute('aria-expanded','false')};section.append(b)});fontOptions.append(section)})}
+$('#uib').onclick=()=>{const opening=fontMenu.hidden;if(!opening){fontMenu.hidden=true;$('#uib').setAttribute('aria-expanded','false');return}fontMenuSync();const r=$('#uib').getBoundingClientRect(),w=Math.min(330,innerWidth-24);fontMenu.style.left=Math.max(12,Math.min(r.right-w,innerWidth-w-12))+'px';fontMenu.hidden=false;fontMenu.style.top=Math.max(8,Math.min(r.bottom+8,innerHeight-fontMenu.offsetHeight-8))+'px';$('#uib').setAttribute('aria-expanded','true')};
+document.addEventListener('pointerdown',e=>{if(!fontMenu.hidden&&!e.target.closest('#fontMenu,#uib')){fontMenu.hidden=true;$('#uib').setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!fontMenu.hidden){fontMenu.hidden=true;$('#uib').setAttribute('aria-expanded','false')}});
 for(const [id,[k,f]] of Object.entries(bind))$('#'+id).addEventListener('input',e=>{const n=cur();if(!n)return;n[k]=f?f(e.target.value):e.target.value;if(id==='pfill')n.fillOn=true;render()});
 const num={px:'x',py:'y',pw:'w',ph:'h',psw:'sw',pr:'r',pfs:'fs'};
 for(const [id,k] of Object.entries(num))$('#'+id).addEventListener('input',e=>{const n=cur(),v=parseFloat(e.target.value);if(!n||isNaN(v))return;const d=k==='x'||k==='y'?v-n[k]:0;if(d&&isC(n))moveBy(n,k==='x'?d:0,k==='y'?d:0);else n[k]=k==='w'||k==='h'?Math.max(1,v):Math.max(k==='x'||k==='y'?-1e5:0,v);if('xywh'.includes(k))adopt(n);render()});
@@ -2302,7 +2314,6 @@ const cfgTab=t=>{$$('.ctabs button').forEach(b=>b.classList.toggle('on',b.datase
 $$('.ctabs button').forEach(b=>b.onclick=()=>cfgTab(b.dataset.tb));cfgTab('int');
 UI2.tab='lay';ui2();
 $('#urst').onclick=()=>{Object.assign(UP,{theme:'dark',accent:'',ui:100,radius:6,oled:false});applyPrefs();syncCfg();relayout()};
-$('#uib').addEventListener('click',()=>cfgTab('int'));
 $('#hset').onclick=()=>{const c=$('#cfg');c.hidden=!c.hidden;if(!c.hidden)syncCfg()};
 $('#hnew').onclick=()=>$('#hn').focus();
 $$('.nv').forEach(b=>b.onclick=()=>{$$('.nv').forEach(x=>x.classList.toggle('on',x===b));$('#'+b.dataset.go).scrollIntoView({block:'start'})});
