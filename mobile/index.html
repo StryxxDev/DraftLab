@@ -762,7 +762,7 @@ const LIB=[
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const stage=$('#stage'),world=$('#world'),ov=$('#ov');
 let S={nodes:[],sel:null,tool:'select',z:1,px:80,py:70,snap:true,replace:false};
-let hist=[],fut=[],drag=null,space=false,saveT=0,lk='',cnt=0;
+let hist=[],fut=[],drag=null,space=false,saveT=0,lk='',cnt=0;const touchPointers=new Map();let touchOrigin=null,pinch=null,touchGestureConsumed=false;
 const els=new Map();
 const IC={select:'<path d="M5 3l14 7-6 2-2 6z"/>',hand:'<path d="M8 13V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-4a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a6 6 0 01-5-3l-3-5a1.5 1.5 0 012-2l2 2"/>',frame:'<path d="M7 3v18M17 3v18M3 7h18M3 17h18"/>',rect:'<rect x="4" y="6" width="16" height="12" rx="2"/>',ellipse:'<circle cx="12" cy="12" r="8"/>',text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/>',undo:'<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>',redo:'<path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/>',grid:'<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>',theme:'<path d="M20 14A8 8 0 1110 4a6.5 6.5 0 0010 10z"/>',download:'<path d="M12 4v11m-5-4l5 5 5-5M5 20h14"/>',project:'<path d="M9 4C6 4 7 9 4 12c3 3 2 8 5 8M15 4c3 0 2 5 5 8-3 3-2 8-5 8"/>',home:'<path d="M4 11l8-7 8 7M6 10v10h12V10"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10 5.2A9 9 0 0112 5c6 0 10 7 10 7a17 17 0 01-3 3.7M6.5 6.5A17 17 0 002 12s4 7 10 7a9 9 0 004-1"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',exitfull:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',chev:'<path d="M6 9l6 6 6-6"/>',brush:'<path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-4 2-4 4 0 2-1 3-2 4 3 1 8 0 8-4"/>',pencil:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',marker:'<path d="M5 14l6 6 8-8-6-6z"/><path d="M5 14l-2 5 5-1"/>',air:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="7" stroke-dasharray="1 3.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',eraser:'<path d="M4 15l9-9 7 7-6 6H9z"/><path d="M8 11l7 7"/>',bucket:'<path d="M5 11l7-7 7 7-7 7z"/><path d="M19 15c1 1.5 2 2.5 2 3.5a2 2 0 01-4 0c0-1 1-2 2-3.5z"/>',picker:'<path d="M16 4l4 4-3 3-4-4zM13 9l-8 8v3h3l8-8"/>',layers:'<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',mod:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',unlock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017-2.6"/>'};
 const ico=(k,s=18)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
@@ -1968,7 +1968,23 @@ end`.split('\n'));return L}
 
 function moveBy(n,dx,dy){[n,...kids(n)].forEach(o=>{o.x+=dx;o.y+=dy})}
 stage.addEventListener('pointerdown',e=>{
-glideFlush();momStop();animId++;stage.setPointerCapture(e.pointerId);const w=toW(e),t=e.target;
+glideFlush();momStop();animId++;
+if(e.pointerType==='touch'){
+if(!touchPointers.size)touchOrigin=hj();
+touchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+}
+stage.setPointerCapture(e.pointerId);
+if(e.pointerType==='touch'&&touchPointers.size>1){
+if(!touchGestureConsumed){
+if(touchOrigin){hrs(touchOrigin);render()}
+drag=null;clearGuides();world.classList.remove('nt');touchGestureConsumed=true;
+const pts=[...touchPointers.values()],a=pts[0],b=pts[1],r=stage.getBoundingClientRect();
+pinch={d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top};
+}
+e.preventDefault();return;
+}
+if(touchGestureConsumed)return;
+const w=toW(e),t=e.target;
 if(e.button===1||space||S.tool==='hand'){drag={t:'pan',sx:e.clientX,sy:e.clientY,px:S.px,py:S.py};return}
 if(t.dataset.pt!==undefined&&S.edit&&byId(S.edit)){const n=byId(S.edit);pushH();let i=+t.dataset.pt,A=worldPts(n);const cx=n.x+n.w/2,cy=n.y+n.h/2,TF=mirTf(n.mir,cx,cy),tol=.18*Math.max(n.w,n.h),par=[];
 if(t.dataset.mid){const mp=segMid(n,A,i),np=[mp[0],mp[1],1],fresh=new Set([np]);A.splice(i+1,0,np);
@@ -1988,6 +2004,13 @@ const el=t.closest('.nd'),n=el&&byId(el.dataset.id);
 if(n&&!n.lock){S.sel=n.id;pushH();drag={t:'mv',sx:w.x,sy:w.y,n,items:[n,...kids(n)].map(o=>({n:o,x:o.x,y:o.y}))};render()}
 else{S.sel=n?n.id:null;drag={t:'pan',sx:e.clientX,sy:e.clientY,px:S.px,py:S.py};render()}});
 stage.addEventListener('pointermove',e=>{
+if(e.pointerType==='touch'&&touchPointers.has(e.pointerId)){
+touchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(touchGestureConsumed){
+if(touchPointers.size>=2&&pinch){const pts=[...touchPointers.values()],a=pts[0],b=pts[1],r=stage.getBoundingClientRect(),d=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x=(a.x+b.x)/2-r.left,y=(a.y+b.y)/2-r.top,z=Math.min(CFG.zMax,Math.max(CFG.zMin,S.z*d/pinch.d)),k=z/S.z;
+S.px=pinch.x-(pinch.x-S.px)*k+x-pinch.x;S.py=pinch.y-(pinch.y-S.py)*k+y-pinch.y;S.z=z;pinch={d,x,y};view();}
+return;
+}}
 if(!drag)return;const w=toW(e);
 if(drag.t==='pan'){const nx=drag.px+e.clientX-drag.sx,ny=drag.py+e.clientY-drag.sy,now=performance.now(),dt=Math.max(1,now-(drag.lt||now));if(drag.lt){drag.vx=.6*(nx-S.px)/dt*16.7+.4*(drag.vx||0);drag.vy=.6*(ny-S.py)/dt*16.7+.4*(drag.vy||0)}drag.lt=now;S.px=nx;S.py=ny;view();return}
 if(drag.t==='mv'){const p=drag.items[0];let dx=snapV(p.x+w.x-drag.sx,e)-p.x,dy=snapV(p.y+w.y-drag.sy,e)-p.y;const G=snapGuides(drag.n,p.x,p.y,dx,dy,e);dx=G.dx;dy=G.dy;drawGuides(G.lines);if(!glideTo(drag.items,dx,dy))render();return}
@@ -2004,7 +2027,14 @@ if(d.t==='new'){const n=d.n;if(n.w<CFG.tiny||n.h<CFG.tiny){n.w=n.type==='frame'?
 clearGuides();if(d.t==='pan'&&UP.smooth&&performance.now()-(d.lt||0)<90&&Math.hypot(d.vx||0,d.vy||0)>1)momStart(d.vx,d.vy);
 if(d.n){if(gl&&d.t==='mv'){const n=d.n;gl.after=()=>{adopt(n)};if(!gl.run){gl.run=true;gl.t=performance.now();requestAnimationFrame(glideStep)}}else{adopt(d.n);render()}}
 twSync()};
-stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
+const endStagePointer=e=>{
+if(touchPointers.has(e.pointerId)){
+touchPointers.delete(e.pointerId);
+if(touchGestureConsumed){if(touchPointers.size<2)pinch=null;if(!touchPointers.size){touchGestureConsumed=false;touchOrigin=null}return}
+if(!touchPointers.size){touchOrigin=null;endDrag()}return;
+}
+endDrag()};
+stage.addEventListener('pointerup',endStagePointer);stage.addEventListener('pointercancel',endStagePointer);
 stage.addEventListener('dblclick',e=>{const el=e.target.closest('.nd'),n=el&&byId(el.dataset.id);if(n&&n.type==='text'){S.sel=n.id;render();const p=$('#ptext');p.focus();p.select()}});
 stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(Math.exp(-e.deltaY*.01),e.clientX-r.left,e.clientY-r.top);else{S.px-=e.deltaX;S.py-=e.deltaY;view()}},{passive:false});
 function addImage(file,at){if(!file||!file.type.startsWith('image/'))return;const fr=new FileReader();
