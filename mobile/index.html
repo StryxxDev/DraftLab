@@ -10,7 +10,7 @@
 <title>DraftLab – modelador de interfaces</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&family=Open+Sans:wght@400;600;700;800&family=Lato:wght@400;700;900&family=Nunito:wght@400;600;700;800&family=Raleway:wght@400;600;700;800&family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Quicksand:wght@400;600;700&family=Fredoka:wght@400;500;600;700&family=Comfortaa:wght@400;600;700&family=Outfit:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700&family=Bebas+Neue&family=Anton&family=Oswald:wght@400;500;600;700&family=Bangers&family=Lobster&family=Pacifico&family=Press+Start+2P&family=Luckiest+Guy&family=Titan+One&family=Playfair+Display:wght@400;600;700;800&family=Merriweather:wght@400;700;900&family=Lora:wght@400;500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Serif+Display&family=Dancing+Script:wght@400;600;700&family=Caveat:wght@400;600;700&family=Permanent+Marker&family=Shadows+Into+Light&family=Fira+Code:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Mono:wght@400;700&family=VT323&display=swap">
 <style>
-:root{--bg:#e8eaf2;--pn:#fff;--ink:#1b2030;--mut:#6b7190;--ln:#dfe2ee;--ac:#5b4bff;--dot:#c3c7da;--ff:Manrope,system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#e8eaf2;--pn:#fff;--ink:#1b2030;--mut:#6b7190;--ln:#dfe2ee;--ac:#5b4bff;--dot:#c3c7da;--ff:Manrope,system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14161f;--pn:#1d2030;--ink:#eceefb;--mut:#9aa0c0;--ln:#2d3147;--ac:#8a7dff;--dot:#2a2e45;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#14161f;--pn:#1d2030;--ink:#eceefb;--mut:#9aa0c0;--ln:#2d3147;--ac:#8a7dff;--dot:#2a2e45;color-scheme:dark}
 [hidden]{display:none!important}
@@ -179,7 +179,7 @@ h2{font-size:14px;margin:0 0 10px}
 .mh .ib{width:26px;height:26px}
 .chv{width:16px;height:22px;display:grid;place-items:center;flex-shrink:0;padding:0;opacity:.8}
 .ly button.chv{opacity:.8}
-#art{position:fixed;inset:0;z-index:12;background:var(--bg);display:flex;flex-direction:column}
+#art{position:fixed;inset:0;z-index:12;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:var(--bg);display:flex;flex-direction:column}
 #art .at{height:46px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--pn);border-bottom:1px solid var(--ln);overflow-x:auto;flex-shrink:0}
 #art .at>*{flex-shrink:0}
 #ab{position:relative;flex:1;min-height:0}
@@ -400,7 +400,7 @@ main{gap:6px;padding:6px}
 @media(max-width:700px){#top{margin:4px 4px 0}main{gap:4px;padding:4px}}
 </style>
 <style>
-#home{display:flex;flex-direction:column;gap:6px;padding:6px;overflow:hidden}
+#home{display:flex;flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));overflow:hidden}
 .htop,.hfoot,.hnav,.hmain{background:var(--pn);border:1px solid var(--ln);border-radius:18px}
 .htop,.hfoot{display:flex;align-items:center;gap:8px;padding:8px 14px;flex-shrink:0}
 .htop #hq{margin-left:auto;width:min(340px,calc(32*var(--uvw,1vw)));height:36px;border-radius:999px;background:var(--in);padding:0 16px}
@@ -2497,7 +2497,7 @@ $('#alo').addEventListener('input',e=>{const l=actL();if(l){l.op=e.target.value/
 S.snap=UP.snap!==false;applyPrefs();ui();view();renderHome()
 </script>
 <style>
-#dm{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font:600 12px var(--ff)}
+#dm{position:fixed;inset:0;z-index:50;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font:600 12px var(--ff)}
 #dm .bar{display:flex;gap:4px;padding:6px;background:var(--pn);overflow-x:auto;flex-shrink:0;align-items:center}
 #dm button,.dl button,.mode{font:inherit;color:var(--ink);background:var(--in);border:1px solid var(--ln);border-radius:10px;padding:7px 10px;white-space:nowrap;cursor:pointer}
 #dm button.on{background:var(--ac);color:var(--on)}
