@@ -465,9 +465,11 @@ main{gap:6px;padding:6px}
 #top .b{display:flex;flex-direction:column;justify-content:center;gap:1px;height:46px;min-width:52px;padding:2px 8px;font-size:10px;border-radius:10px;background:none;border-color:transparent}#top .b:hover,#top .b.on{background:var(--in);color:var(--ink)}
 main{gap:1px;padding:0;background:var(--ln)}
 #cv,#explorer,#panel{border:0;border-radius:0}
-@media(min-width:701px){main{display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,calc(29*var(--uvw,1vw)),320px);grid-template-rows:minmax(0,.85fr) minmax(0,1fr)}
-main>#cv{grid-column:1;grid-row:1/3}main>#explorer{grid-column:2;grid-row:1;width:auto;min-height:0}main>#panel{grid-column:2;grid-row:2;width:auto;min-height:0;border:0}
-body.nol #explorer{display:none}body.nol main>#panel{grid-row:1/3}body.nor #panel{display:none}body.nor main>#explorer{grid-row:1/3}body.nol.nor main{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:701px){main{display:grid;grid-template-columns:clamp(220px,calc(22*var(--uvw,1vw)),300px) minmax(0,1fr) clamp(230px,calc(23*var(--uvw,1vw)),320px);grid-template-rows:minmax(0,1fr)}
+main>#explorer{grid-column:1;grid-row:1;width:auto;min-height:0}main>#cv{grid-column:2;grid-row:1;min-width:0}main>#panel{grid-column:3;grid-row:1;width:auto;min-height:0;border:0}
+body.nol #explorer{display:none}body.nol main{grid-template-columns:minmax(0,1fr) clamp(230px,calc(23*var(--uvw,1vw)),320px)}body.nol main>#cv{grid-column:1;grid-row:1}body.nol main>#panel{grid-column:2;grid-row:1}
+body.nor #panel{display:none}body.nor main{grid-template-columns:clamp(220px,calc(22*var(--uvw,1vw)),300px) minmax(0,1fr)}body.nor main>#explorer{grid-column:1;grid-row:1}body.nor main>#cv{grid-column:2;grid-row:1}
+body.nol.nor main{grid-template-columns:minmax(0,1fr)}body.nol.nor main>#cv{grid-column:1;grid-row:1}}
 #dock,#cv.ano #dock{left:50%;right:auto;top:8px;bottom:auto;transform:translateX(-50%);flex-direction:row;max-height:none;max-width:calc(100% - 16px);overflow:auto hidden;border-radius:12px;padding:4px}
 #dock .sepv{width:1px;height:20px;margin:0 4px}#dock .ib{border-radius:8px}
 #explorer .ph,#panel .ph{background:var(--in);min-height:34px;border-bottom:2px solid var(--ac)}
