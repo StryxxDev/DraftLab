@@ -4,8 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore:
+    paths:
       - 'mobile/**'
+      - 'DraftLab_APK_GitHub_corrigido.zip'
+      - '.github/workflows/build.yml'
 
 permissions:
   contents: write
@@ -85,12 +87,28 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: DraftLab v1.${{ github.run_number }}.0
+          name: DraftLab v1.${{ github.run_number }}.0 Beta
+          prerelease: false
           generate_release_notes: true
           files: |
             project/DraftLab_APK_GitHub/app/build/outputs/apk/release/DraftLab.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add beta and in-app update instructions to release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ github.run_number }}"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > release-notes.md
+          cat >> release-notes.md <<'NOTES'
+
+          ## Beta and in-app updates
+          This is a beta release. DraftLab is actively being improved as we fix bugs and refine stability.
+
+          When an update is available, open DraftLab while connected to the internet and tap **Update now** in the in-app prompt. The update prompt is shown automatically; you do not need to check the release page manually.
+          NOTES
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "DraftLab v1.${{ github.run_number }}.0 Beta" --notes-file release-notes.md
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
