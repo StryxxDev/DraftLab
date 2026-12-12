@@ -1772,8 +1772,16 @@ const kids=roots.map(r=>rbxNode(r,null,0,ctx));
 {const al=animLua(roots,ctx.o);if(al.length){const src=['local screenGui = script.Parent',...al.filter(l=>!/^local screenGui\b/.test(l))].join('\n').replace(/\]\]>/g,']] >');kids.push(rbxItem('LocalScript',[XS('Name','DraftLabAnimacoes'),`<ProtectedString name="Source"><![CDATA[${src}]]></ProtectedString>`],[],ctx))}}
 const gui=rbxItem('ScreenGui',[XS('Name','DraftLab'),XB('ResetOnSpawn',false),XB('IgnoreGuiInset',true),XT('ZIndexBehavior',1)],kids,ctx);
 return '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n'+gui+'\n</roblox>'}
-$('#crb').onclick=()=>{const b=new Blob([genRbx()],{type:'application/xml'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='DraftLab_UI.rbxmx';document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},800);toast('Arquivo .rbxmx baixado')};
-
+function exportRbxmx(){
+try{
+const xml=genRbx(),doc=new DOMParser().parseFromString(xml,'application/xml');
+if(doc.documentElement.nodeName!=='roblox'||doc.getElementsByTagName('parsererror').length)throw new Error('O XML gerado não é válido.');
+const blob=new Blob([xml],{type:'application/xml;charset=utf-8'}),bridge=window.DraftLabAndroid;
+if(bridge&&typeof bridge.saveExport==='function'){
+const reader=new FileReader();reader.onload=()=>{try{const data=String(reader.result||''),comma=data.indexOf(',');if(comma<0)throw new Error('Arquivo vazio');bridge.saveExport('DraftLab_UI.rbxmx','application/xml',data.slice(comma+1));toast('Escolha onde salvar o .rbxmx')}catch(e){console.error('RBXMX export',e);toast('Falha ao enviar o .rbxmx para salvar')}};reader.onerror=()=>toast('Não foi possível ler o .rbxmx');reader.readAsDataURL(blob);return}
+dlBlob(blob,'DraftLab_UI.rbxmx');toast('Arquivo .rbxmx baixado')
+}catch(e){console.error('RBXMX export',e);toast('Falha ao gerar .rbxmx: '+(e.message||'erro'))}}
+$('#crb').onclick=exportRbxmx;
 
 
 /* ===== Modo animador ===== */
@@ -2206,7 +2214,7 @@ const dl=window.claude?await claude.use('downloads').catch(()=>null):null;
 if(!dl){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
 try{await dl.save({filename:fn,data:blob});toast('Imagem salva')}
 catch(e){if(!e||e.code!=='declined')toast(e&&e.code==='host_unavailable'?'Abra no navegador para baixar':'Não foi possível baixar')}}
-function exportDialog(get,name,t0,info,areas,def){modal(mb=>{
+function exportDialog(get,name,t0,info,areas,def,roblox){modal(mb=>{
 const wrap=document.createElement('div');wrap.className='xd';
 const img=document.createElement('img'),side=document.createElement('div'),p=document.createElement('span');side.style.cssText='display:grid;gap:10px';
 const mkSel=(lab,opts)=>{const l=document.createElement('label');l.className='f';const s=document.createElement('select');opts.forEach(([v,t])=>s.append(new Option(t,v)));l.append(lab,s);return[l,s]};
@@ -2220,7 +2228,7 @@ p.textContent=(inf?inf+' · ':'')+(jp?'JPG não tem transparência (fundo branco
 const c=await get(ck.checked&&!jp,ar);if(my!==tk)return;cv=outC(c,sel.value);{const k=Math.min(1,1200/Math.max(cv.width,cv.height)),pc=document.createElement('canvas');pc.width=Math.max(1,Math.round(cv.width*k));pc.height=Math.max(1,Math.round(cv.height*k));const pg=pc.getContext('2d');pg.imageSmoothingQuality='high';pg.drawImage(cv,0,0,pc.width,pc.height);img.src=pc.toDataURL('image/png')}};
 [sel,ck,sa].forEach(e=>{if(e)e.oninput=upd});
 d.onclick=()=>{if(cv)download(cv,sa?(areas.find(a=>a[0]===sa.value)||[0,name])[1].replace(/ \((frame|seleção)\)$/,''):name,sel.value)};
-side.append(...[la,lf,lt,p,d].filter(Boolean));wrap.append(img,side);mb.append(wrap);upd()})}
+side.append(...[la,lf,lt,p,d].filter(Boolean));if(roblox){const rb=document.createElement('button');rb.className='b';rb.type='button';rb.textContent='Baixar modelo Roblox (.rbxmx)';rb.onclick=()=>{$('#modal').hidden=true;exportRbxmx()};side.append(rb)}wrap.append(img,side);mb.append(wrap);upd()})}
 async function renderArea(id,transp){let list,box,skip=null;
 if(id==='*'){list=S.nodes.filter(n=>n.vis);if(!list.length)list=[...S.nodes];box=[Math.min(...list.map(n=>n.x)),Math.min(...list.map(n=>n.y)),Math.max(...list.map(n=>n.x+n.w)),Math.max(...list.map(n=>n.y+n.h))]}
 else{const n=byId(id)||S.nodes[0],sub=new Set([n.id,...kids(n).map(k=>k.id)]);list=S.nodes.filter(k=>k.vis&&sub.has(k.id));box=[n.x,n.y,n.x+n.w,n.y+n.h];skip=n.id}
@@ -2238,7 +2246,7 @@ const as=[];S.nodes.filter(n=>n.type==='frame').forEach(n=>as.push([n.id,n.name+
 S.nodes.filter(n=>n.cont&&n.type!=='frame').forEach(n=>as.push([n.id,n.name]));
 if(sel&&!as.some(a=>a[0]===sel.id))as.push([sel.id,sel.name+' (seleção)']);
 as.push(['*','Tudo']);
-exportDialog((t,a)=>renderArea(a,t),'projeto',false,v=>{if(v==='*')return'Todos os elementos';const n=byId(v);return n?n.name+' · '+Math.round(n.w)+' × '+Math.round(n.h)+' px':''},as,def.id)};
+exportDialog((t,a)=>renderArea(a,t),'projeto',false,v=>{if(v==='*')return'Todos os elementos';const n=byId(v);return n?n.name+' · '+Math.round(n.w)+' × '+Math.round(n.h)+' px':''},as,def.id,true)};
 $('#js').onclick=()=>modal(mb=>{const t=document.createElement('textarea');t.value=JSON.stringify(S.nodes);const r=document.createElement('div');r.className='g2';
 const c=document.createElement('button');c.className='b';c.textContent='Copiar';c.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);toast('Projeto copiado')}catch(e){t.select();toast('Selecione e copie o texto')}};
 const im=document.createElement('button');im.className='b';im.textContent='Importar do texto';im.onclick=()=>{try{const a=JSON.parse(t.value);if(!Array.isArray(a))throw 0;pushH();S.nodes=a;S.sel=null;$('#modal').hidden=true;render();fitTo(S.nodes)}catch(e){toast('Texto de projeto inválido')}};
