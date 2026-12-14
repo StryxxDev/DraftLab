@@ -15,6 +15,7 @@ function createServer() {
   server.registerTool('draftlab_class_catalog', {
     title: 'Catálogo de classes do DraftLab',
     description: 'Lista as classes de UI Roblox que o exportador MCP do DraftLab sabe gerar como RBXMX.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: {}
   }, async () => ({
     content: [{ type: 'text', text: JSON.stringify(CLASS_CATALOG, null, 2) }]
@@ -23,6 +24,7 @@ function createServer() {
   server.registerTool('draftlab_export_rbxmx', {
     title: 'Exportar interface como RBXMX',
     description: 'Gera XML RBXMX importável no Roblox Studio a partir de um projeto UI JSON. Use ScreenGui como raiz implícita; informe elementos em elements. A resposta contém o conteúdo completo do arquivo DraftLab_UI.rbxmx.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: {
       projectJson: z.string().min(2).max(1_000_000).describe('JSON: {"name":"Meu HUD","screenGuiProperties":{},"elements":[{"className":"Frame","name":"Painel","properties":{"Size":{"xScale":0,"xOffset":320,"yScale":0,"yOffset":180},"BackgroundColor3":"#202840"},"children":[]}]}')
     }
@@ -45,6 +47,7 @@ function createServer() {
   server.registerTool('draftlab_project_schema', {
     title: 'Formato de projeto UI do DraftLab',
     description: 'Retorna as regras e exemplos para montar um projeto que pode ser convertido para RBXMX pelo DraftLab.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: {}
   }, async () => ({
     content: [{
@@ -86,7 +89,7 @@ function sendJson(res, status, body) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-Id');
   res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, Mcp-Protocol-Version');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
