@@ -5,6 +5,7 @@ import {
   getEditorProject,
   listEditorProjects,
   publishEditorProject,
+  reportEditorHeartbeat,
   unshareEditorProject,
   EditorProjectStoreError
 } from '../../../lib/editor-project-store.js';
@@ -55,6 +56,12 @@ export default async function handler(req, res) {
       const result = await getEditorProject(access.keyHash, projectId);
       if (!result) { sendJson(res, 404, { error: 'project_not_shared' }); return; }
       sendJson(res, 200, result);
+      return;
+    }
+    if (path.length === 3 && path[0] === 'projects' && path[2] === 'heartbeat' && req.method === 'POST') {
+      const error = typeof req.body?.error === 'string' ? req.body.error.slice(0, 300) : null;
+      const recorded = await reportEditorHeartbeat(access.keyHash, path[1], error);
+      sendJson(res, recorded ? 200 : 404, { recorded: !!recorded });
       return;
     }
     if (path.length === 3 && path[0] === 'projects' && path[2] === 'ack' && req.method === 'POST') {

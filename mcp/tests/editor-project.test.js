@@ -1,47 +1,85 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeEditorProject, EDITOR_PROJECT_LIMIT_BYTES } from '../lib/editor-project.js';
+import { EDITOR_PROJECT_LIMIT_BYTES, EDITOR_PROJECT_SCHEMA, normalizeEditorProject } from '../lib/editor-project.js';
 
 const valid = () => ({
   id: 'project_123', name: 'Painel inicial', nodes: [
-    { id: 'frame_1', type: 'frame', x: 0, y: 0, w: 400, h: 300 },
-    { id: 'text_1', type: 'text', parent: 'frame_1', x: 10, y: 10, w: 100, h: 24, text: 'Olá' }
+    { id: 'frame_1', type: 'frame', name: 'Tela', x: 0, y: 0, w: 400, h: 300, fill: '#ffffff', fillOn: true },
+    { id: 'text_1', type: 'text', name: 'Título', parent: 'frame_1', x: 10, y: 10, w: 100, h: 24, text: 'Olá', fs: 16, color: '#111111' }
   ]
 });
 
-test('normalizes a valid editor project without dropping native editor fields', () => {
+test('documents a separate native editor format and every supported node type', () => {
+  assert.match(EDITOR_PROJECT_SCHEMA.format, /not the RBXMX/);
+  assert.deepEqual(EDITOR_PROJECT_SCHEMA.commonNode.types, ['shape', 'frame', 'rect', 'ellipse', 'text', 'image', 'art']);
+  const project = { id: 'project_123', name: 'Exemplos nativos', nodes: structuredClone(EDITOR_PROJECT_SCHEMA.nodeExamples) };
+  assert.equal(normalizeEditorProject(project).nodes.length, 7);
+});
+
+test('normalizes valid native editor fields without dropping them', () => {
   const project = valid();
-  project.custom = { nested: ['textura', 4, true] };
+  project.anim = { clips: [], cur: null };
+  project.nodes[0].gx = { LayoutOrder: 2, Active: true };
+  project.nodes[1].rp = { Text: 'Olá' };
+  project.nodes[1].mods = [{ id: 'modifier_1', k: 'UICorner', p: { off: 4 } }];
   assert.deepEqual(normalizeEditorProject(project), project);
 });
 
-test('rejects malformed JSON, project ID mismatch and unsupported nodes', () => {
+test('rejects malformed JSON, mismatched IDs and unsupported node types with accepted types', () => {
   assert.throws(() => normalizeEditorProject('{'), /JSON válido/);
   assert.throws(() => normalizeEditorProject(valid(), 'other'), /não corresponde/);
   const project = valid(); project.nodes[0].type = 'script';
-  assert.throws(() => normalizeEditorProject(project), /não é suportado/);
+  assert.throws(() => normalizeEditorProject(project), /Tipos aceitos: shape, frame, rect, ellipse, text, image, art/);
 });
 
-test('rejects duplicate/missing parent references and unsafe values', () => {
+test('requires geometry and visible, type-appropriate content', () => {
+  const noGeometry = valid(); delete noGeometry.nodes[0].x;
+  assert.throws(() => normalizeEditorProject(noGeometry), /x é obrigatório/);
+  const emptyFrame = valid(); emptyFrame.nodes[0] = { id: 'frame_1', type: 'frame', name: 'Tela', x: 0, y: 0, w: 400, h: 300 };
+  assert.throws(() => normalizeEditorProject(emptyFrame), /preenchimento ou contorno visível/);
+  const noText = valid(); noText.nodes[1].text = '  ';
+  assert.throws(() => normalizeEditorProject(noText), /text precisa conter/);
+  const shape = valid(); shape.nodes[1] = { id: 'shape_1', type: 'shape', name: 'Forma', x: 0, y: 0, w: 80, h: 60, fill: '#ff0000', fillOn: true };
+  assert.throws(() => normalizeEditorProject(shape), /pts é obrigatório/);
+});
+
+test('rejects unknown project and node fields instead of silently accepting them', () => {
+  const extraProjectField = valid(); extraProjectField.privateData = 'unexpected';
+  assert.throws(() => normalizeEditorProject(extraProjectField), /campo\(s\) desconhecido\(s\): privateData/);
+  const extraNodeField = valid(); extraNodeField.nodes[0].unexpectedVisual = true;
+  assert.throws(() => normalizeEditorProject(extraNodeField), /campo\(s\) desconhecido\(s\): unexpectedVisual/);
+  const extraGxField = valid(); extraGxField.nodes[0].gx = { MysteryFlag: true };
+  assert.throws(() => normalizeEditorProject(extraGxField), /gx contém campo\(s\) desconhecido/);
+  const invalidGxType = valid(); invalidGxType.nodes[0].gx = { Active: 'yes' };
+  assert.throws(() => normalizeEditorProject(invalidGxType), /gx.Active deve ser boolean/);
+  const invalidOptionalType = valid(); invalidOptionalType.nodes[0].fx = 'false';
+  assert.throws(() => normalizeEditorProject(invalidOptionalType), /fx deve ser boolean/);
+  const invalidAnimation = valid(); invalidAnimation.anim = { clips: [{ id: 'clip_1', name: 'Idle', dur: 2, loop: 'forever', speed: 1, auto: false, tr: {} }], cur: 'clip_1' };
+  assert.throws(() => normalizeEditorProject(invalidAnimation), /loop deve ser once, loop ou pingpong/);
+});
+
+test('rejects duplicate/orphan parents, unsafe styles and invalid dimensions', () => {
   const duplicate = valid(); duplicate.nodes[1].id = duplicate.nodes[0].id;
-  assert.throws(() => normalizeEditorProject(duplicate), /repetido/);
+  assert.throws(() => normalizeEditorProject(duplicate), /id único/);
   const orphan = valid(); orphan.nodes[1].parent = 'missing';
-  assert.throws(() => normalizeEditorProject(orphan), /inexistente/);
+  assert.throws(() => normalizeEditorProject(orphan), /parent inexistente/);
   const unsafe = valid(); unsafe.nodes[0].cls = 'Frame; alert(1)';
-  assert.throws(() => normalizeEditorProject(unsafe), /caracteres não permitidos/);
+  assert.throws(() => normalizeEditorProject(unsafe), /letras, números/);
+  const zeroWidth = valid(); zeroWidth.nodes[0].w = 0;
+  assert.throws(() => normalizeEditorProject(zeroWidth), /w é obrigatório/);
   const prototype = JSON.parse('{"id":"project_123","name":"x","nodes":[],"__proto__":{"polluted":true}}');
   assert.throws(() => normalizeEditorProject(prototype), /campos não permitidos/);
 });
 
-test('enforces the project size and safe image source rules', () => {
+test('enforces the size limit and only accepts safe image sources', () => {
   assert.equal(EDITOR_PROJECT_LIMIT_BYTES, 900_000);
-  assert.throws(() => normalizeEditorProject(JSON.stringify({ ...valid(), oversized: 'x'.repeat(900_001) })), /900 KB/);
-  const remoteImage = valid(); remoteImage.nodes[1].src = 'https://example.com/image.png';
-  assert.equal(normalizeEditorProject(remoteImage).nodes[1].src, 'https://example.com/image.png');
-  const invalidImage = valid(); invalidImage.nodes[1].src = 'javascript:alert(1)';
-  assert.throws(() => normalizeEditorProject(invalidImage), /URL HTTPS válida/);
-  const cssImage = valid(); cssImage.nodes[1].src = 'https://example.com/\" ); color:red; (';
-  assert.throws(() => normalizeEditorProject(cssImage), /URL HTTPS válida/);
-  const malformedData = valid(); malformedData.nodes[1].src = 'data:image/png;base64,abc\" )';
-  assert.throws(() => normalizeEditorProject(malformedData), /URL HTTPS válida/);
+  assert.throws(() => normalizeEditorProject(JSON.stringify({ ...valid(), thumb: 'x'.repeat(900_001) })), /900 KB/);
+  const remoteImage = valid(); remoteImage.nodes.push({ id: 'img_1', type: 'image', name: 'Imagem', x: 0, y: 0, w: 10, h: 10, src: 'https://example.com/image.png' });
+  assert.equal(normalizeEditorProject(remoteImage).nodes[2].src, 'https://example.com/image.png');
+  const invalidImage = structuredClone(remoteImage); invalidImage.nodes[2].src = 'javascript:alert(1)';
+  assert.throws(() => normalizeEditorProject(invalidImage), /src como imagem Base64 segura/);
+  const cssImage = structuredClone(remoteImage); cssImage.nodes[2].src = 'https://example.com/\" ); color:red; (';
+  assert.throws(() => normalizeEditorProject(cssImage), /src como imagem Base64 segura/);
+  const malformedData = structuredClone(remoteImage); malformedData.nodes[2].src = 'data:image/png;base64,abc\" )';
+  assert.throws(() => normalizeEditorProject(malformedData), /src como imagem Base64 segura/);
 });
