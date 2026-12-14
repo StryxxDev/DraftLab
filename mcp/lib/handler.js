@@ -3,10 +3,12 @@ import { verifyDraftLabAccessToken, MCP_RESOURCE_URL } from './oauth.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { CLASS_CATALOG, createRbxmx } from './rbxmx.js';
+import { normalizeEditorProject } from './editor-project.js';
+import { listEditorProjects, getEditorProject, queueEditorProjectEdit, EditorProjectStoreError } from './editor-project-store.js';
 
 const MAX_BODY_BYTES = 1_100_000;
 
-function createServer() {
+function createServer(ownerTokenHash = null) {
   const server = new McpServer({
     name: 'draftlab',
     version: '1.0.0'
@@ -77,6 +79,59 @@ function createServer() {
       }, null, 2)
     }]
   }));
+
+  server.registerTool('draftlab_editor_projects', {
+    title: 'Projetos compartilhados com o DraftLab MCP',
+    description: 'Lista somente os projetos que o usuário compartilhou explicitamente com o MCP dentro do DraftLab.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    inputSchema: {}
+  }, async () => {
+    if (!ownerTokenHash) return { isError: true, content: [{ type: 'text', text: 'Esta conexão não está vinculada a uma chave pessoal. No DraftLab, crie uma chave pessoal e compartilhe o projeto atual com o MCP.' }] };
+    try {
+      const projects = await listEditorProjects(ownerTokenHash);
+      return { content: [{ type: 'text', text: JSON.stringify(projects, null, 2) }], structuredContent: { projects } };
+    } catch (error) {
+      return { isError: true, content: [{ type: 'text', text: error instanceof EditorProjectStoreError ? error.message : 'Não foi possível listar os projetos compartilhados.' }] };
+    }
+  });
+
+  server.registerTool('draftlab_editor_read_project', {
+    title: 'Ler projeto compartilhado do DraftLab',
+    description: 'Lê o conteúdo atual de um projeto que o usuário compartilhou com o MCP. Inclui os elementos nativos do editor DraftLab e uma revisão pendente, se houver.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    inputSchema: { projectId: z.string().min(1).max(80).describe('ID retornado por draftlab_editor_projects') }
+  }, async ({ projectId }) => {
+    if (!ownerTokenHash) return { isError: true, content: [{ type: 'text', text: 'Esta conexão não está vinculada a uma chave pessoal.' }] };
+    try {
+      const state = await getEditorProject(ownerTokenHash, projectId);
+      if (!state) return { isError: true, content: [{ type: 'text', text: 'Projeto não compartilhado ou removido.' }] };
+      const project = state.pendingProject || state.project;
+      return { content: [{ type: 'text', text: JSON.stringify({ revision: state.pendingRevision || state.revision, pending: !!state.pendingProject, project }, null, 2) }], structuredContent: { revision: state.pendingRevision || state.revision, pending: !!state.pendingProject, project } };
+    } catch (error) {
+      return { isError: true, content: [{ type: 'text', text: error instanceof EditorProjectStoreError ? error.message : 'Não foi possível ler o projeto compartilhado.' }] };
+    }
+  });
+
+  server.registerTool('draftlab_editor_replace_project', {
+    title: 'Editar projeto no DraftLab',
+    description: 'Enfileira uma substituição validada do conteúdo de um projeto compartilhado. O DraftLab aplica a alteração quando estiver aberto e sincronizado. Leia primeiro o projeto e preserve os elementos que não devem mudar. O usuário pode interromper o compartilhamento a qualquer momento.',
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    inputSchema: {
+      projectId: z.string().min(1).max(80).describe('ID retornado por draftlab_editor_projects'),
+      expectedRevision: z.number().int().min(1).describe('Revisão lida imediatamente antes desta edição; evita sobrescrever mudanças mais recentes'),
+      projectJson: z.string().min(2).max(900_000).describe('JSON completo do projeto DraftLab, incluindo id, name e nodes; baseado na versão de draftlab_editor_read_project')
+    }
+  }, async ({ projectId, expectedRevision, projectJson }) => {
+    if (!ownerTokenHash) return { isError: true, content: [{ type: 'text', text: 'Esta conexão não está vinculada a uma chave pessoal.' }] };
+    try {
+      const project = normalizeEditorProject(projectJson, projectId);
+      const result = await queueEditorProjectEdit(ownerTokenHash, projectId, expectedRevision, project);
+      return { content: [{ type: 'text', text: `Edição enfileirada. Abra ou retorne ao DraftLab; a revisão ${result.pendingRevision} será aplicada ao projeto ${project.name}.` }], structuredContent: { ...result, projectName: project.name, queued: true } };
+    } catch (error) {
+      return { isError: true, content: [{ type: 'text', text: error instanceof EditorProjectStoreError ? error.message : error.message || 'Não foi possível enfileirar a edição.' }] };
+    }
+  });
+
   return server;
 }
 
@@ -103,14 +158,14 @@ export default async function handler(req, res) {
     return;
   }
   const match = /^Bearer (.+)$/i.exec(String(req.headers.authorization || ''));
-  let authorized = false;
+  let access = null;
   try {
-    authorized = !expectedToken && process.env.NODE_ENV !== 'production' ? true : match && await verifyDraftLabAccessToken(match[1], expectedToken || undefined);
+    access = !expectedToken && process.env.NODE_ENV !== 'production' ? { keyHash: null } : match && await verifyDraftLabAccessToken(match[1], expectedToken || undefined);
   } catch {
     sendJson(res, 503, { error: 'Serviço de autenticação MCP indisponível.' });
     return;
   }
-  if (!authorized) {
+  if (!access) {
     const invalid = match ? ', error="invalid_token"' : '';
     res.setHeader('WWW-Authenticate', `Bearer resource_metadata="${MCP_RESOURCE_URL.replace('/api/mcp', '/.well-known/oauth-protected-resource/api/mcp')}"${invalid}`);
     sendJson(res, 401, { error: 'Autorização Bearer inválida ou ausente.' });
@@ -124,7 +179,7 @@ export default async function handler(req, res) {
     return;
   }
 
-  const server = createServer();
+  const server = createServer(access.keyHash || null);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   try {
     await server.connect(transport);
