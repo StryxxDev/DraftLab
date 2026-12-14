@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { handleOAuth, MCP_RESOURCE_URL, verifyDraftLabAccessToken } from '../lib/oauth.js';
 import { hashMcpToken } from '../lib/token-store.js';
 
@@ -29,6 +30,12 @@ async function withOAuthServer(run) {
 async function postForm(url, form, options = {}) {
   return fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form), ...options });
 }
+
+test('routes the browser consent form back to the OAuth completion endpoint', () => {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const completionRoute = config.rewrites.find((route) => route.source === '/authorize/complete');
+  assert.deepEqual(completionRoute, { source: '/authorize/complete', destination: '/api/oauth/authorize/complete' });
+});
 
 test('publishes OAuth authorization-server and protected-resource metadata for Claude discovery', async () => {
   await withOAuthServer(async (base) => {
@@ -69,6 +76,7 @@ test('supports OAuth client registration, access-key consent, PKCE exchange, and
     assert.equal(loginPage.status, 200);
     const html = await loginPage.text();
     assert.match(html, /Autorizar DraftLab MCP/);
+    assert.match(html, /action="\/authorize\/complete"/);
     const requestToken = /name="request" value="([^"]+)"/.exec(html)?.[1];
     assert.ok(requestToken);
 
