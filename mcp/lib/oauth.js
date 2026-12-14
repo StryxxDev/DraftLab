@@ -86,7 +86,7 @@ export function registerOAuthClient(metadata) {
 
 export async function verifyDraftLabAccessToken(token, secret = secretValue()) {
   if (process.env.MCP_BEARER_TOKEN && safeEqual(token, process.env.MCP_BEARER_TOKEN)) {
-    return { token, clientId: 'draftlab-legacy-bearer', scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL) };
+    return { token, clientId: 'draftlab-legacy-bearer', scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL), keyHash: null };
   }
   const data = readSignedPayload(token, 'dla', secret);
   if (data && data.typ === 'access' && data.aud === MCP_RESOURCE_URL && typeof data.client_id === 'string') {
@@ -96,11 +96,12 @@ export async function verifyDraftLabAccessToken(token, secret = secretValue()) {
       clientId: data.client_id,
       scopes: Array.isArray(data.scopes) ? data.scopes : [],
       expiresAt: data.exp,
-      resource: new URL(data.aud)
+      resource: new URL(data.aud),
+      keyHash: typeof data.key_hash === 'string' ? data.key_hash : null
     };
   }
   if (await verifyIndividualMcpToken(token)) {
-    return { token, clientId: `draftlab-key-${createHash('sha256').update(token).digest('hex').slice(0, 12)}`, scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL) };
+    return { token, clientId: `draftlab-key-${createHash('sha256').update(token).digest('hex').slice(0, 12)}`, scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL), keyHash: hashMcpToken(token) };
   }
   return null;
 }

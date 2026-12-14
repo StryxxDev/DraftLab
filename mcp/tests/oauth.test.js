@@ -130,7 +130,8 @@ test('OAuth access tokens tied to a personal key stop working after key rotation
     const body = `dla.${encoded}`;
     const signature = createHmac('sha256', 'test-signing-secret').update(body).digest('base64url');
     const token = `${body}.${signature}`;
-    assert.ok(await verifyDraftLabAccessToken(token, 'test-signing-secret'));
+    const verified = await verifyDraftLabAccessToken(token, 'test-signing-secret');
+    assert.equal(verified.keyHash, hashMcpToken(personalKey));
     activeHashes.clear();
     assert.equal(await verifyDraftLabAccessToken(token, 'test-signing-secret'), null);
   } finally {

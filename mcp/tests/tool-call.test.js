@@ -23,6 +23,14 @@ test('exposes safe tool annotations and returns structured RBXMX output', async 
     const listed = await request(url, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
     const tool = listed.result.tools.find((t) => t.name === 'draftlab_export_rbxmx');
     assert.equal(tool.annotations.readOnlyHint, true);
+    const projectTools = listed.result.tools.filter((t) => t.name.startsWith('draftlab_editor_'));
+    assert.deepEqual(projectTools.map((t) => t.name).sort(), ['draftlab_editor_projects', 'draftlab_editor_read_project', 'draftlab_editor_replace_project']);
+    const editTool = projectTools.find((t) => t.name === 'draftlab_editor_replace_project');
+    assert.equal(editTool.annotations.destructiveHint, true);
+    assert.ok(editTool.inputSchema.required.includes('expectedRevision'));
+    const denied = await request(url, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'draftlab_editor_projects', arguments: {} } });
+    assert.equal(denied.result.isError, true);
+    assert.match(denied.result.content[0].text, /chave pessoal/);
     const called = await request(url, {
       jsonrpc: '2.0', id: 2, method: 'tools/call',
       params: { name: 'draftlab_export_rbxmx', arguments: { projectJson: JSON.stringify({ name: 'Teste', elements: [] }) } }

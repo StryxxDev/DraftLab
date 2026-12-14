@@ -1,36 +1,40 @@
 # DraftLab MCP
 
-Servidor MCP remoto e stateless para conectar uma IA compatível com MCP ao catálogo/exportador Roblox do DraftLab. Ele não lê nem grava os projetos privados do navegador: a IA envia uma descrição JSON a cada chamada e recebe RBXMX de volta. Nenhum projeto ou chave de modelo é armazenado pelo servidor.
+Servidor MCP remoto em Streamable HTTP para usar ferramentas do DraftLab em clientes de IA compatíveis. O acesso aos projetos do editor exige compartilhamento explícito pelo usuário: projetos não são descobertos nem enviados até a pessoa abrir o painel MCP e permitir o compartilhamento. Como projetos do editor vivem no armazenamento local do navegador, o servidor não os consegue ler diretamente; a interface do DraftLab faz a ponte autenticada quando está aberta.
 
 ## Ferramentas MCP
 
 - `draftlab_class_catalog`: lista classes UI Roblox suportadas.
-- `draftlab_project_schema`: apresenta formato, limites e exemplo.
-- `draftlab_export_rbxmx`: valida o JSON e retorna um `.rbxmx` para importar no Roblox Studio.
+- `draftlab_project_schema`: apresenta o formato e o exemplo de exportação RBXMX.
+- `draftlab_export_rbxmx`: valida JSON de UI Roblox e retorna um `.rbxmx` para importar no Roblox Studio.
+- `draftlab_editor_projects`: lista apenas os projetos compartilhados com a chave pessoal MCP autenticada.
+- `draftlab_editor_read_project`: lê o projeto compartilhado e informa se há uma edição pendente.
+- `draftlab_editor_replace_project`: valida e enfileira uma substituição completa. O DraftLab aplica e salva no armazenamento local quando o projeto é aberto e o app pode sincronizar.
 
-O endpoint Vercel é `/api/mcp` e usa Streamable HTTP. Em produção, o handler falha fechado com HTTP 503 até `MCP_BEARER_TOKEN` estar configurado; essa chave mestre fica exclusivamente no servidor e também assina os tokens OAuth. Toda chamada MCP exige `Authorization: Bearer <token>`. O servidor aceita chaves pessoais individuais, a chave mestre para compatibilidade administrativa e tokens OAuth de curta duração vinculados a uma chave pessoal.
+Edits são enfileirados no Supabase até a interface os confirmar. Não é possível editar o armazenamento local enquanto o DraftLab está fechado; quando o projeto for aberto novamente, a ponte busca a alteração, salva localmente e confirma sua aplicação. Há limite de 900 KB e até 1.000 elementos; campos, tipos, IDs, hierarquia e imagens são validados antes da escrita. Cada edição exige a revisão obtida na leitura e falha com conflito se o projeto mudou desde então, evitando sobrescrever alterações recentes. Edição pendente bloqueia uma segunda solicitação até o app sincronizar. O usuário pode interromper o compartilhamento no painel MCP, que apaga a cópia remota.
 
-## Chaves pessoais e acesso
+## Autenticação, dados e privacidade
 
-No painel MCP do DraftLab, qualquer visitante pode gerar uma chave individual, copiá-la, rotacioná-la ou revogá-la. O registro é aberto: qualquer pessoa na internet pode gerar a própria chave e usar as ferramentas. Isso separa as credenciais e permite revogar uma chave sem trocar as outras, mas não é um sistema de convites nem restringe quem pode se cadastrar. A geração tem limite de cinco por IP a cada 24 horas e as chaves expiram após 365 dias.
+O endpoint MCP é `/api/mcp`. Em produção, o handler falha fechado com HTTP 503 até `MCP_BEARER_TOKEN` estar configurado. Essa chave administrativa fica exclusivamente no servidor e também assina tokens OAuth; ela não concede acesso a projetos. Cada usuário usa uma chave pessoal individual revogável, ou OAuth vinculado a essa chave. A chave pessoal é validada antes de cada chamada e somente seu hash SHA-256 é usado para associar os projetos.
 
-A chave pessoal é exibida uma vez e fica salva no armazenamento local daquele navegador para permitir copiar ou rotacionar depois. O banco Supabase `DraftLab MCP` guarda apenas o hash SHA-256, o sufixo e metadados, nunca o valor em texto puro. A tabela não tem acesso direto por clientes; só RPCs estreitas controlam emissão, validação, rotação e revogação. A rotação substitui a chave imediatamente e também invalida os tokens OAuth vinculados. A chave mestre `MCP_BEARER_TOKEN` não é mostrada nem embutida no app ou no APK.
+O usuário escolhe o projeto e confirma o compartilhamento no painel MCP. O projeto e as edições pendentes são armazenados no Supabase `DraftLab MCP` para que o servidor remoto e o navegador consigam sincronizar. O banco associa cada cópia a uma chave pessoal; a revogação da chave remove as cópias associadas, e o botão **Parar compartilhamento** remove o projeto individualmente. Os dados passam pelo provedor Supabase/Vercel e pelas ferramentas/cliente de IA usados pelo usuário; não compartilhe conteúdo confidencial sem avaliar as políticas desses serviços.
 
-A aplicação MCP em Vercel precisa das variáveis de produção `MCP_BEARER_TOKEN`, `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`. A chave publicável Supabase é usada pelo servidor para chamar apenas as funções de token; nunca use uma chave Supabase `secret`/service-role no bundle do app.
+No app DraftLab, a pessoa pode criar uma chave individual, copiar, rotacionar ou revogar. O registro é aberto: qualquer pessoa pode gerar sua própria chave. Isso separa credenciais e permite revogação individual, mas não é um sistema de convites. A geração tem limite de cinco por IP a cada 24 horas e as chaves expiram após 365 dias. Supabase guarda hash, sufixo e metadados da chave, nunca o valor em texto puro.
+
+A aplicação Vercel precisa das variáveis `MCP_BEARER_TOKEN`, `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`. A chave publicável Supabase é usada pelo servidor para chamar funções RPC com `SECURITY DEFINER`; não use uma chave Supabase secreta/service-role no bundle do app.
 
 ### Conectar Claude, ChatGPT ou outro cliente MCP
 
-No app DraftLab, abra o painel **MCP**, gere sua chave pessoal e copie o endpoint `https://draftlab-mcp.vercel.app/api/mcp`. No Claude, adicione o endereço como servidor MCP remoto via Streamable HTTP, inicie o login OAuth e cole a chave pessoal na página de autorização segura do DraftLab. Em clientes que aceitam Bearer manual, configure `Authorization: Bearer <sua chave pessoal>`. Não cole a chave em conversas. Se rotacionar ou revogar a chave, atualize ou remova a credencial nos clientes conectados.
+No app DraftLab, abra o painel **MCP**, gere sua chave pessoal e copie `https://draftlab-mcp.vercel.app/api/mcp`. No Claude, adicione o endereço como servidor MCP remoto via Streamable HTTP, inicie o login OAuth e autorize com sua chave pessoal na página segura do DraftLab. Em clientes que aceitam Bearer manual, configure `Authorization: Bearer <sua chave pessoal>`. Não cole a chave em conversas. Depois de conectar, abra um projeto, entre no painel MCP e toque em **Permitir IA editar este projeto** para habilitar acesso a esse projeto. Para desconectar/remover seus dados, use **Parar compartilhamento** ou revogue a chave.
 
-As ferramentas são acessadas pelo cliente de IA externo e não pelo chat interno do DraftLab. A integração fornece catálogo de classes Roblox, formato de projeto e exportação RBXMX.
+## Desenvolvimento, migração e testes
 
-As ferramentas só transformam o conteúdo JSON enviado pelo cliente e não leem/gravam projetos, contas ou dados persistentes. Mesmo assim, o conteúdo submetido passa pelo provedor de hospedagem; não envie dados confidenciais sem avaliar a política de retenção do provedor.
-
-## Desenvolvimento e teste
+A migration `supabase/migrations/20261210000000_mcp_editor_projects.sql` cria o armazenamento isolado e as funções RPC. Ela foi aplicada ao projeto Supabase DraftLab MCP. Para desenvolvimento local:
 
 ```sh
 npm install
 npm test
+npm run build
 ```
 
-O diretório `mcp/` é a raiz do projeto Vercel, configurado como Next.js para que Vercel reconheça a primeira implantação; o endpoint MCP fica em `pages/api/mcp.js`. A interface web local do DraftLab usa `mobile/index.html` e permanece independente deste serviço.
+O diretório `mcp/` é a raiz do projeto Vercel Next.js. A interface do editor continua em `mobile/index.html` e usa o armazenamento local do navegador; somente projetos explicitamente compartilhados são sincronizados ao Supabase.

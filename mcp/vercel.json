@@ -8,6 +8,9 @@
     },
     "pages/api/keys/[[...path]].js": {
       "maxDuration": 15
+    },
+    "pages/api/editor/[[...path]].js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [
