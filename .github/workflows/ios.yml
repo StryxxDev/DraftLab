@@ -66,15 +66,15 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/ipa-work/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa-work/Payload/DraftLab.app"
-          (cd "$RUNNER_TEMP/ipa-work" && /usr/bin/zip -qry "$RUNNER_TEMP/DraftLab-iOS-Sideload.ipa" Payload)
-          /usr/bin/unzip -t "$RUNNER_TEMP/DraftLab-iOS-Sideload.ipa"
-          /usr/bin/unzip -l "$RUNNER_TEMP/DraftLab-iOS-Sideload.ipa" | grep -F 'Payload/DraftLab.app/Info.plist'
+          (cd "$RUNNER_TEMP/ipa-work" && /usr/bin/zip -qry "$RUNNER_TEMP/DraftLab.ipa" Payload)
+          /usr/bin/unzip -t "$RUNNER_TEMP/DraftLab.ipa"
+          /usr/bin/unzip -l "$RUNNER_TEMP/DraftLab.ipa" | grep -F 'Payload/DraftLab.app/Info.plist'
 
       - name: Upload iOS sideload IPA build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DraftLab-iOS-Sideload-IPA
-          path: ${{ runner.temp }}/DraftLab-iOS-Sideload.ipa
+          name: DraftLab-iOS-IPA
+          path: ${{ runner.temp }}/DraftLab.ipa
           if-no-files-found: error
           retention-days: 30
 
@@ -89,7 +89,7 @@ jobs:
       - name: Download iOS sideload IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: DraftLab-iOS-Sideload-IPA
+          name: DraftLab-iOS-IPA
           path: ipa
 
       - name: Attach iOS sideload IPA to the selected GitHub release
@@ -108,15 +108,15 @@ jobs:
             exit 1
           fi
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$RELEASE_TAG" ipa/DraftLab-iOS-Sideload.ipa \
+          gh release upload "$RELEASE_TAG" ipa/DraftLab.ipa \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/release-notes.md"
-          if ! grep -Fq 'DraftLab-iOS-Sideload.ipa' "$RUNNER_TEMP/release-notes.md"; then
+          if ! grep -Fq 'DraftLab.ipa' "$RUNNER_TEMP/release-notes.md"; then
             cat >> "$RUNNER_TEMP/release-notes.md" <<'NOTES'
 
           ## Instalação iOS por sideload
-          `DraftLab-iOS-Sideload.ipa` é preparado sem assinatura de distribuição Apple e sem perfil de provisionamento. Para instalar, importe o arquivo no KSign, ESign ou em outro método confiável e conclua a assinatura antes de abrir o app. A confiança, a validade e a revogação dependem do certificado e do método escolhidos.
+          `DraftLab.ipa` é preparado sem assinatura de distribuição Apple e sem perfil de provisionamento. Para instalar, importe o arquivo no KSign, ESign ou em outro método confiável e conclua a assinatura antes de abrir o app. A confiança, a validade e a revogação dependem do certificado e do método escolhidos.
           NOTES
           fi
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"

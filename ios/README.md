@@ -4,7 +4,7 @@ O DraftLab é um estúdio visual para criar e editar interfaces, telas e element
 
 ## Release para iOS
 
-O release inclui `DraftLab-iOS-Sideload.ipa`, compilado sem certificado de distribuição Apple ou perfil de provisionamento. O pacote é preparado para sideload: **não pode ser instalado diretamente enquanto não for assinado**. Baixe o IPA, importe-o em um método confiável como KSign ou ESign e conclua a assinatura antes de instalar.
+O release inclui `DraftLab.ipa`, compilado sem certificado de distribuição Apple ou perfil de provisionamento. O pacote é preparado para sideload: **não pode ser instalado diretamente enquanto não for assinado**. Baixe o IPA, importe-o em um método confiável como KSign ou ESign e conclua a assinatura antes de instalar.
 
 O certificado e o perfil usados, a confiança no desenvolvedor, a validade e a possibilidade de revogação dependem do método escolhido. O IPA não é uma distribuição da App Store e não contém certificados privados do DraftLab.
 
