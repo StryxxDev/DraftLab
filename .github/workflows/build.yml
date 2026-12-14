@@ -59,7 +59,22 @@ jobs:
           new_version = 'REMOTE_UI_CACHE_VERSION = "' + os.environ['REMOTE_UI_BUILD'] + '"'
           if old_version not in source:
               raise SystemExit('Remote UI cache version not found')
-          path.write_text(source.replace(old_version, new_version, 1))
+          source = source.replace(old_version, new_version, 1)
+          old_cache_check = '''        if (!REMOTE_UI_CACHE_VERSION.equals(getSharedPreferences("remote_ui", MODE_PRIVATE)
+                .getString("cache_version", ""))) {
+            getSharedPreferences("remote_ui", MODE_PRIVATE).edit()
+                    .remove("etag").putString("cache_version", REMOTE_UI_CACHE_VERSION).apply();
+        }'''
+          new_cache_check = '''        if (!REMOTE_UI_CACHE_VERSION.equals(getSharedPreferences("remote_ui", MODE_PRIVATE)
+                .getString("cache_version", ""))) {
+            // Discard stale HTML before the WebView chooses the bundled APK asset.
+            new File(getCacheDir(), REMOTE_HTML_CACHE).delete();
+            getSharedPreferences("remote_ui", MODE_PRIVATE).edit()
+                    .remove("etag").putString("cache_version", REMOTE_UI_CACHE_VERSION).apply();
+        }'''
+          if old_cache_check not in source:
+              raise SystemExit('Remote UI cache invalidation block not found')
+          path.write_text(source.replace(old_cache_check, new_cache_check, 1))
           PY
 
       - name: Set up JDK 17
