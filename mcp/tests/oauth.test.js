@@ -83,11 +83,20 @@ test('supports OAuth client registration, access-key consent, PKCE exchange, and
     const completionUrl = `${new URL(base).origin}/api/oauth/authorize/complete`;
     const badLogin = await postForm(completionUrl, { request: requestToken, access_code: 'wrong-secret' });
     assert.equal(badLogin.status, 401);
-    assert.match(await badLogin.text(), /Chave inválida/);
+    const deniedHtml = await badLogin.text();
+    assert.match(deniedHtml, /Não autorizada/);
+    assert.match(deniedHtml, /role="alert"/);
+    assert.match(deniedHtml, /Chave inválida/);
 
     const login = await postForm(completionUrl, { request: requestToken, access_code: process.env.MCP_BEARER_TOKEN }, { redirect: 'manual' });
-    assert.equal(login.status, 303);
-    const callback = new URL(login.headers.get('location'));
+    assert.equal(login.status, 200);
+    const successHtml = await login.text();
+    assert.match(successHtml, /Conexão autorizada/);
+    assert.match(successHtml, /Autorizada com segurança/);
+    assert.match(successHtml, /http-equiv="refresh" content="3;url=/);
+    const callbackHref = /<a class="button" href="([^"]+)"/.exec(successHtml)?.[1]?.replace(/&amp;/g, '&');
+    assert.ok(callbackHref);
+    const callback = new URL(callbackHref);
     assert.equal(callback.origin + callback.pathname, redirectUri);
     assert.equal(callback.searchParams.get('state'), 'csrf-state');
     const code = callback.searchParams.get('code');
