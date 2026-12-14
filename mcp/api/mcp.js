@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
@@ -93,6 +94,22 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
   if (req.method === 'GET') { res.statusCode = 405; res.setHeader('Allow', 'POST, OPTIONS'); res.end(); return; }
   if (req.method !== 'POST') { res.statusCode = 405; res.setHeader('Allow', 'POST, OPTIONS'); res.end(); return; }
+
+  const expectedToken = process.env.MCP_BEARER_TOKEN;
+  if (!expectedToken && process.env.NODE_ENV === 'production') {
+    sendJson(res, 503, { error: 'MCP_BEARER_TOKEN precisa ser configurado antes de expor o servidor.' });
+    return;
+  }
+  if (expectedToken) {
+    const match = /^Bearer (.+)$/i.exec(String(req.headers.authorization || ''));
+    const supplied = Buffer.from(match?.[1] || '');
+    const expected = Buffer.from(expectedToken);
+    if (!match || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      res.setHeader('WWW-Authenticate', 'Bearer');
+      sendJson(res, 401, { error: 'Autorização Bearer inválida ou ausente.' });
+      return;
+    }
+  }
 
   const rawLength = Number(req.headers['content-length'] || 0);
   if (rawLength > MAX_BODY_BYTES) {
