@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { handleOAuth, MCP_RESOURCE_URL, verifyDraftLabAccessToken } from '../lib/oauth.js';
+
+async function withOAuthServer(run) {
+  const previousToken = process.env.MCP_BEARER_TOKEN;
+  const previousEnv = process.env.NODE_ENV;
+  process.env.MCP_BEARER_TOKEN = 'test-bearer-secret-for-oauth-tests-32bytes';
+  process.env.NODE_ENV = 'test';
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    req.query = { path: url.pathname.replace(/^\/api\/oauth\/?/, '').split('/').filter(Boolean) };
+    for (const [key, value] of url.searchParams) req.query[key] = value;
+    await handleOAuth(req, res);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api/oauth`;
+  try { await run(base); }
+  finally {
+    await new Promise((resolve) => server.close(resolve));
+    if (previousToken === undefined) delete process.env.MCP_BEARER_TOKEN; else process.env.MCP_BEARER_TOKEN = previousToken;
+    if (previousEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previousEnv;
+  }
+}
+
+async function postForm(url, form, options = {}) {
+  return fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form), ...options });
+}
+
+test('publishes OAuth authorization-server and protected-resource metadata for Claude discovery', async () => {
+  await withOAuthServer(async (base) => {
+    const server = await fetch(`${base}/metadata`);
+    assert.equal(server.status, 200);
+    const metadata = await server.json();
+    assert.equal(metadata.issuer, 'https://draftlab-mcp.vercel.app');
+    assert.equal(metadata.authorization_endpoint, 'https://draftlab-mcp.vercel.app/authorize');
+    assert.equal(metadata.registration_endpoint, 'https://draftlab-mcp.vercel.app/register');
+    assert.deepEqual(metadata.code_challenge_methods_supported, ['S256']);
+
+    const resource = await fetch(`${base}/resource-metadata`);
+    assert.equal(resource.status, 200);
+    const resourceMetadata = await resource.json();
+    assert.equal(resourceMetadata.resource, MCP_RESOURCE_URL);
+    assert.deepEqual(resourceMetadata.authorization_servers, ['https://draftlab-mcp.vercel.app']);
+  });
+});
+
+test('supports OAuth client registration, token-password consent, PKCE exchange, and rejects code replay', async () => {
+  await withOAuthServer(async (base) => {
+    const redirectUri = 'https://claude.ai/api/mcp/callback';
+    const registration = await fetch(`${base}/register`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ client_name: 'Claude', redirect_uris: [redirectUri], token_endpoint_auth_method: 'none', grant_types: ['authorization_code'], response_types: ['code'] })
+    });
+    assert.equal(registration.status, 201);
+    const client = await registration.json();
+    assert.equal(client.token_endpoint_auth_method, 'none');
+    assert.ok(client.client_id);
+    assert.equal(client.client_secret, undefined);
+
+    const verifier = 'claude-test-code-verifier-abcdefghijklmnopqrstuvwxyz0123456789';
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+    const authorize = new URL(`${base}/authorize`);
+    authorize.search = new URLSearchParams({ client_id: client.client_id, response_type: 'code', redirect_uri: redirectUri, code_challenge: challenge, code_challenge_method: 'S256', state: 'csrf-state', resource: MCP_RESOURCE_URL }).toString();
+    const loginPage = await fetch(authorize, { redirect: 'manual' });
+    assert.equal(loginPage.status, 200);
+    const html = await loginPage.text();
+    assert.match(html, /Autorizar DraftLab MCP/);
+    const requestToken = /name="request" value="([^"]+)"/.exec(html)?.[1];
+    assert.ok(requestToken);
+
+    const badLogin = await postForm(`${base}/authorize/complete`, { request: requestToken, access_code: 'wrong-secret' });
+    assert.equal(badLogin.status, 401);
+    assert.match(await badLogin.text(), /Chave inválida/);
+
+    const login = await postForm(`${base}/authorize/complete`, { request: requestToken, access_code: process.env.MCP_BEARER_TOKEN }, { redirect: 'manual' });
+    assert.equal(login.status, 302);
+    const callback = new URL(login.headers.get('location'));
+    assert.equal(callback.origin + callback.pathname, redirectUri);
+    assert.equal(callback.searchParams.get('state'), 'csrf-state');
+    const code = callback.searchParams.get('code');
+    assert.ok(code);
+
+    const exchanged = await postForm(`${base}/token`, { grant_type: 'authorization_code', client_id: client.client_id, code, code_verifier: verifier, redirect_uri: redirectUri, resource: MCP_RESOURCE_URL });
+    assert.equal(exchanged.status, 200);
+    const tokens = await exchanged.json();
+    assert.equal(tokens.token_type, 'Bearer');
+    assert.equal(tokens.expires_in, 3600);
+    assert.ok(verifyDraftLabAccessToken(tokens.access_token));
+
+    const replay = await postForm(`${base}/token`, { grant_type: 'authorization_code', client_id: client.client_id, code, code_verifier: verifier, redirect_uri: redirectUri, resource: MCP_RESOURCE_URL });
+    assert.equal(replay.status, 400);
+    assert.deepEqual(await replay.json(), { error: 'invalid_grant' });
+  });
+});

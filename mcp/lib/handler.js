@@ -1,5 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { verifyDraftLabAccessToken, MCP_RESOURCE_URL } from './oauth.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { CLASS_CATALOG, createRbxmx } from './rbxmx.js';
@@ -90,29 +90,27 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, Authorization, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-Id');
-  res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, Mcp-Protocol-Version');
+  res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id, Mcp-Protocol-Version, WWW-Authenticate');
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
-  if (req.method === 'GET') { res.statusCode = 405; res.setHeader('Allow', 'POST, OPTIONS'); res.end(); return; }
-  if (req.method !== 'POST') { res.statusCode = 405; res.setHeader('Allow', 'POST, OPTIONS'); res.end(); return; }
+  if (req.method !== 'POST' && req.method !== 'GET') { res.statusCode = 405; res.setHeader('Allow', 'GET, POST, OPTIONS'); res.end(); return; }
 
   const expectedToken = process.env.MCP_BEARER_TOKEN;
   if (!expectedToken && process.env.NODE_ENV === 'production') {
     sendJson(res, 503, { error: 'MCP_BEARER_TOKEN precisa ser configurado antes de expor o servidor.' });
     return;
   }
-  if (expectedToken) {
-    const match = /^Bearer (.+)$/i.exec(String(req.headers.authorization || ''));
-    const supplied = Buffer.from(match?.[1] || '');
-    const expected = Buffer.from(expectedToken);
-    if (!match || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-      res.setHeader('WWW-Authenticate', 'Bearer');
-      sendJson(res, 401, { error: 'Autorização Bearer inválida ou ausente.' });
-      return;
-    }
+  const match = /^Bearer (.+)$/i.exec(String(req.headers.authorization || ''));
+  const authorized = !expectedToken && process.env.NODE_ENV !== 'production' ? true : match && verifyDraftLabAccessToken(match[1], expectedToken || undefined);
+  if (!authorized) {
+    const invalid = match ? ', error="invalid_token"' : '';
+    res.setHeader('WWW-Authenticate', `Bearer resource_metadata="${MCP_RESOURCE_URL.replace('/api/mcp', '/.well-known/oauth-protected-resource/api/mcp')}"${invalid}`);
+    sendJson(res, 401, { error: 'Autorização Bearer inválida ou ausente.' });
+    return;
   }
+  if (req.method === 'GET') { res.statusCode = 405; res.setHeader('Allow', 'POST, OPTIONS'); res.end(); return; }
 
   const rawLength = Number(req.headers['content-length'] || 0);
   if (rawLength > MAX_BODY_BYTES) {

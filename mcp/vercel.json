@@ -2,6 +2,16 @@
   "functions": {
     "pages/api/mcp.js": {
       "maxDuration": 15
+    },
+    "pages/api/oauth/[...path].js": {
+      "maxDuration": 15
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/.well-known/oauth-authorization-server", "destination": "/api/oauth/metadata" },
+    { "source": "/.well-known/oauth-protected-resource/api/mcp", "destination": "/api/oauth/resource-metadata" },
+    { "source": "/authorize", "destination": "/api/oauth/authorize" },
+    { "source": "/register", "destination": "/api/oauth/register" },
+    { "source": "/token", "destination": "/api/oauth/token" }
+  ]
 }
