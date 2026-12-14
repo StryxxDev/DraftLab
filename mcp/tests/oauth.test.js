@@ -76,16 +76,17 @@ test('supports OAuth client registration, access-key consent, PKCE exchange, and
     assert.equal(loginPage.status, 200);
     const html = await loginPage.text();
     assert.match(html, /Autorizar DraftLab MCP/);
-    assert.match(html, /action="\/authorize\/complete"/);
+    assert.match(html, /action="\/api\/oauth\/authorize\/complete"/);
     const requestToken = /name="request" value="([^"]+)"/.exec(html)?.[1];
     assert.ok(requestToken);
 
-    const badLogin = await postForm(`${base}/authorize/complete`, { request: requestToken, access_code: 'wrong-secret' });
+    const completionUrl = `${new URL(base).origin}/api/oauth/authorize/complete`;
+    const badLogin = await postForm(completionUrl, { request: requestToken, access_code: 'wrong-secret' });
     assert.equal(badLogin.status, 401);
     assert.match(await badLogin.text(), /Chave inválida/);
 
-    const login = await postForm(`${base}/authorize/complete`, { request: requestToken, access_code: process.env.MCP_BEARER_TOKEN }, { redirect: 'manual' });
-    assert.equal(login.status, 302);
+    const login = await postForm(completionUrl, { request: requestToken, access_code: process.env.MCP_BEARER_TOKEN }, { redirect: 'manual' });
+    assert.equal(login.status, 303);
     const callback = new URL(login.headers.get('location'));
     assert.equal(callback.origin + callback.pathname, redirectUri);
     assert.equal(callback.searchParams.get('state'), 'csrf-state');
