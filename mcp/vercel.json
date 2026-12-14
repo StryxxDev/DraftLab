@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "pages/api/mcp.js": {
+      "maxDuration": 15
+    }
+  }
+}
