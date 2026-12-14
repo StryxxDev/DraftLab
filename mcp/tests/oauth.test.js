@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 import { handleOAuth, MCP_RESOURCE_URL, verifyDraftLabAccessToken } from '../lib/oauth.js';
+import { hashMcpToken } from '../lib/token-store.js';
 
 async function withOAuthServer(run) {
   const previousToken = process.env.MCP_BEARER_TOKEN;
@@ -47,7 +48,7 @@ test('publishes OAuth authorization-server and protected-resource metadata for C
   });
 });
 
-test('supports OAuth client registration, token-password consent, PKCE exchange, and rejects code replay', async () => {
+test('supports OAuth client registration, access-key consent, PKCE exchange, and rejects code replay', async () => {
   await withOAuthServer(async (base) => {
     const redirectUri = 'https://claude.ai/api/mcp/callback';
     const registration = await fetch(`${base}/register`, {
@@ -88,10 +89,35 @@ test('supports OAuth client registration, token-password consent, PKCE exchange,
     const tokens = await exchanged.json();
     assert.equal(tokens.token_type, 'Bearer');
     assert.equal(tokens.expires_in, 3600);
-    assert.ok(verifyDraftLabAccessToken(tokens.access_token));
+    assert.ok(await verifyDraftLabAccessToken(tokens.access_token));
 
     const replay = await postForm(`${base}/token`, { grant_type: 'authorization_code', client_id: client.client_id, code, code_verifier: verifier, redirect_uri: redirectUri, resource: MCP_RESOURCE_URL });
     assert.equal(replay.status, 400);
     assert.deepEqual(await replay.json(), { error: 'invalid_grant' });
   });
+});
+
+test('OAuth access tokens tied to a personal key stop working after key rotation or revocation', async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = 'https://supabase.test';
+  process.env.SUPABASE_PUBLISHABLE_KEY = 'test-publishable-key';
+  const personalKey = 'dlm_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk123456';
+  const activeHashes = new Set([hashMcpToken(personalKey)]);
+  globalThis.fetch = async (_url, options) => new Response(JSON.stringify(activeHashes.has(JSON.parse(options.body).p_token_hash)), { status: 200 });
+  try {
+    const payload = { typ: 'access', aud: MCP_RESOURCE_URL, client_id: 'test-client', exp: Math.floor(Date.now() / 1000) + 300, key_hash: hashMcpToken(personalKey) };
+    const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    const body = `dla.${encoded}`;
+    const signature = createHmac('sha256', 'test-signing-secret').update(body).digest('base64url');
+    const token = `${body}.${signature}`;
+    assert.ok(await verifyDraftLabAccessToken(token, 'test-signing-secret'));
+    activeHashes.clear();
+    assert.equal(await verifyDraftLabAccessToken(token, 'test-signing-secret'), null);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_PUBLISHABLE_KEY; else process.env.SUPABASE_PUBLISHABLE_KEY = previousKey;
+  }
 });

@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { hashMcpToken, verifyIndividualMcpToken, verifyIndividualMcpTokenHash } from './token-store.js';
 
 export const MCP_ORIGIN = 'https://draftlab-mcp.vercel.app';
 export const MCP_RESOURCE_URL = `${MCP_ORIGIN}/api/mcp`;
@@ -83,19 +84,25 @@ export function registerOAuthClient(metadata) {
   return client;
 }
 
-export function verifyDraftLabAccessToken(token, secret = secretValue()) {
+export async function verifyDraftLabAccessToken(token, secret = secretValue()) {
   if (process.env.MCP_BEARER_TOKEN && safeEqual(token, process.env.MCP_BEARER_TOKEN)) {
-    return { token, clientId: 'draftlab-manual-bearer', scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL) };
+    return { token, clientId: 'draftlab-legacy-bearer', scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL) };
   }
   const data = readSignedPayload(token, 'dla', secret);
-  if (!data || data.typ !== 'access' || data.aud !== MCP_RESOURCE_URL || typeof data.client_id !== 'string') return null;
-  return {
-    token,
-    clientId: data.client_id,
-    scopes: Array.isArray(data.scopes) ? data.scopes : [],
-    expiresAt: data.exp,
-    resource: new URL(data.aud)
-  };
+  if (data && data.typ === 'access' && data.aud === MCP_RESOURCE_URL && typeof data.client_id === 'string') {
+    if (data.key_hash && !(await verifyIndividualMcpTokenHash(data.key_hash))) return null;
+    return {
+      token,
+      clientId: data.client_id,
+      scopes: Array.isArray(data.scopes) ? data.scopes : [],
+      expiresAt: data.exp,
+      resource: new URL(data.aud)
+    };
+  }
+  if (await verifyIndividualMcpToken(token)) {
+    return { token, clientId: `draftlab-key-${createHash('sha256').update(token).digest('hex').slice(0, 12)}`, scopes: ['mcp:tools'], expiresAt: undefined, resource: new URL(MCP_RESOURCE_URL) };
+  }
+  return null;
 }
 
 function safeHtml(value) {
@@ -120,7 +127,7 @@ function sendHtml(res, status, html) {
 }
 
 function loginPage(requestToken, error = '') {
-  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar ao DraftLab MCP</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101114;color:#f4f5f7;font:16px system-ui,-apple-system,Segoe UI,sans-serif}.card{box-sizing:border-box;width:min(420px,calc(100% - 28px));padding:26px;border:1px solid #30343c;border-radius:20px;background:#191b20;box-shadow:0 18px 60px #0008}h1{margin:0 0 8px;font-size:21px}.muted{color:#aab0ba;line-height:1.5;font-size:14px}label{display:block;margin:20px 0 7px;font-size:13px;font-weight:700}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #444955;border-radius:10px;background:#101114;color:#fff;font:inherit}button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:#f0f1f3;color:#111;font:700 14px system-ui;cursor:pointer}.err{margin-top:12px;color:#ff8290;font-size:13px}</style><main class="card"><h1>Autorizar DraftLab MCP</h1><p class="muted">Confirme que você administra o servidor DraftLab. A chave é validada pelo servidor e não é salva neste navegador.</p><form method="post" action="/api/oauth/authorize/complete"><input type="hidden" name="request" value="${safeHtml(requestToken)}"><label for="access_code">Chave de acesso do DraftLab MCP</label><input id="access_code" name="access_code" type="password" autocomplete="off" required autofocus><button type="submit">Autorizar conexão</button>${error ? `<p class="err">${safeHtml(error)}</p>` : ''}</form><p class="muted">Use o valor da variável <code>MCP_BEARER_TOKEN</code> nas configurações do projeto DraftLab MCP na Vercel.</p></main></html>`;
+  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar ao DraftLab MCP</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101114;color:#f4f5f7;font:16px system-ui,-apple-system,Segoe UI,sans-serif}.card{box-sizing:border-box;width:min(420px,calc(100% - 28px));padding:26px;border:1px solid #30343c;border-radius:20px;background:#191b20;box-shadow:0 18px 60px #0008}h1{margin:0 0 8px;font-size:21px}.muted{color:#aab0ba;line-height:1.5;font-size:14px}label{display:block;margin:20px 0 7px;font-size:13px;font-weight:700}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #444955;border-radius:10px;background:#101114;color:#fff;font:inherit}button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:#f0f1f3;color:#111;font:700 14px system-ui;cursor:pointer}.err{margin-top:12px;color:#ff8290;font-size:13px}</style><main class="card"><h1>Autorizar DraftLab MCP</h1><p class="muted">Informe sua chave pessoal do MCP. Ela é validada pelo servidor e não é salva neste navegador.</p><form method="post" action="/api/oauth/authorize/complete"><input type="hidden" name="request" value="${safeHtml(requestToken)}"><label for="access_code">Chave pessoal do DraftLab MCP</label><input id="access_code" name="access_code" type="password" autocomplete="off" required autofocus><button type="submit">Autorizar conexão</button>${error ? `<p class="err">${safeHtml(error)}</p>` : ''}</form><p class="muted">Gere uma chave pessoal no painel MCP do DraftLab. Também é possível usar a chave de administrador.</p></main></html>`;
 }
 
 function requestBase(req) {
@@ -218,15 +225,19 @@ async function handleAuthorizeComplete(req, res) {
     sendJson(res, 400, { error: 'invalid_request' });
     return;
   }
-  if (!safeEqual(String(body.access_code || ''), secret)) {
-    sendHtml(res, 401, loginPage(String(body.request || ''), 'Chave inválida. Confira o valor de MCP_BEARER_TOKEN na Vercel e tente novamente.'));
+  const accessCode = String(body.access_code || '');
+  const hasAdminKey = safeEqual(accessCode, secret);
+  const hasPersonalKey = hasAdminKey ? false : await verifyIndividualMcpToken(accessCode);
+  if (!hasAdminKey && !hasPersonalKey) {
+    sendHtml(res, 401, loginPage(String(body.request || ''), 'Chave inválida ou revogada. Gere ou confira sua chave pessoal no painel MCP do DraftLab.'));
     return;
   }
   const now = Math.floor(Date.now() / 1000);
   const code = signPayload('dlcode', {
     typ: 'authorization_code', exp: now + AUTH_CODE_TTL_SECONDS, jti: randomUUID(),
     client_id: client.client_id, redirect_uri: transaction.redirect_uri,
-    challenge: transaction.challenge, scope: transaction.scope, resource: transaction.resource
+    challenge: transaction.challenge, scope: transaction.scope, resource: transaction.resource,
+    key_hash: hasPersonalKey ? hashMcpToken(accessCode) : undefined
   }, secret);
   const callback = new URL(transaction.redirect_uri);
   callback.searchParams.set('code', code);
@@ -266,6 +277,7 @@ async function handleToken(req, res) {
     sendJson(res, 400, { error: 'invalid_grant' });
     return;
   }
+  if (grant.key_hash && !(await verifyIndividualMcpTokenHash(grant.key_hash))) { sendJson(res, 400, { error: 'invalid_grant' }); return; }
   const resource = normalizeResource(body.resource == null ? grant.resource : String(body.resource));
   const verifier = String(body.code_verifier || '');
   if (!resource || resource !== grant.resource || verifier.length < 43 || verifier.length > 128 || !/^[A-Za-z0-9._~-]+$/.test(verifier)) {
@@ -283,7 +295,7 @@ async function handleToken(req, res) {
   const accessToken = signPayload('dla', {
     typ: 'access', aud: MCP_RESOURCE_URL, client_id: client.client_id,
     scopes: String(grant.scope || 'mcp:tools').split(/\s+/).filter(Boolean), iat: now,
-    exp: now + ACCESS_TTL_SECONDS
+    exp: now + ACCESS_TTL_SECONDS, key_hash: grant.key_hash
   }, secret);
   sendJson(res, 200, { access_token: accessToken, token_type: 'Bearer', expires_in: ACCESS_TTL_SECONDS, scope: String(grant.scope || 'mcp:tools') });
 }

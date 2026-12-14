@@ -5,6 +5,9 @@
     },
     "pages/api/oauth/[...path].js": {
       "maxDuration": 15
+    },
+    "pages/api/keys/[[...path]].js": {
+      "maxDuration": 15
     }
   },
   "rewrites": [

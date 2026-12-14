@@ -103,7 +103,13 @@ export default async function handler(req, res) {
     return;
   }
   const match = /^Bearer (.+)$/i.exec(String(req.headers.authorization || ''));
-  const authorized = !expectedToken && process.env.NODE_ENV !== 'production' ? true : match && verifyDraftLabAccessToken(match[1], expectedToken || undefined);
+  let authorized = false;
+  try {
+    authorized = !expectedToken && process.env.NODE_ENV !== 'production' ? true : match && await verifyDraftLabAccessToken(match[1], expectedToken || undefined);
+  } catch {
+    sendJson(res, 503, { error: 'Serviço de autenticação MCP indisponível.' });
+    return;
+  }
   if (!authorized) {
     const invalid = match ? ', error="invalid_token"' : '';
     res.setHeader('WWW-Authenticate', `Bearer resource_metadata="${MCP_RESOURCE_URL.replace('/api/mcp', '/.well-known/oauth-protected-resource/api/mcp')}"${invalid}`);
