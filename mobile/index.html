@@ -536,6 +536,19 @@ main{grid-template-rows:minmax(0,1fr)!important}
 @media screen and (orientation:portrait){#dl-landscape-gate{display:flex}}
 body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 </style>
+<style id="mcp-settings-layout">
+#aibox{width:min(860px,100%);height:min(650px,94%);max-height:94%;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;border-radius:18px}
+.mcp-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--ln);background:var(--pn);flex:none}
+.mcp-dialog-heading>div{display:grid;gap:2px}.mcp-dialog-heading strong{font-size:16px}.mcp-close{font-size:22px;line-height:1;width:34px;height:34px;flex:none}
+.mcp-layout{display:grid;grid-template-columns:205px minmax(0,1fr);flex:1;min-height:0;background:var(--pn)}
+.mcp-sidebar{display:flex;flex-direction:column;min-height:0;padding:18px 12px 12px;border-right:1px solid var(--ln);background:color-mix(in srgb,var(--in) 50%,var(--pn))}
+.mcp-sidebar-title{display:flex;align-items:center;gap:10px;padding:0 8px 16px;border-bottom:1px solid var(--ln)}.mcp-sidebar-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ac);color:var(--on);font-weight:900}.mcp-sidebar-title div{display:grid;gap:2px;min-width:0}.mcp-sidebar-title strong{font-size:13px}.mcp-sidebar-title small{font-size:10px;color:var(--mut)}
+.mcp-nav{display:grid;gap:4px;padding-top:14px}.mcp-nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--mut);text-align:left;font:600 12px var(--ff);cursor:pointer}.mcp-nav-item:hover{background:var(--in);color:var(--ink)}.mcp-nav-item.on{background:color-mix(in srgb,var(--ac) 12%,var(--pn));color:var(--ink);box-shadow:inset 3px 0 var(--ac)}.mcp-nav-icon{display:grid;place-items:center;width:19px;height:19px;color:var(--ac);font-size:17px}.mcp-sidebar-status{display:flex;align-items:center;gap:7px;margin-top:auto;padding:12px 8px 2px;border-top:1px solid var(--ln);font-size:11px;color:var(--mut)}.mcp-sidebar-status i,.mcp-pill i{width:7px;height:7px;border-radius:50%;background:#37c982}
+.mcp-content{min-width:0;min-height:0;overflow:auto;padding:24px clamp(16px,4vw,36px);background:var(--pn)}.mcp-page[hidden]{display:none}.mcp-page{max-width:640px;margin:0 auto}.mcp-page-heading{padding-bottom:18px;border-bottom:1px solid var(--ln)}.mcp-page-heading h2{margin:0 0 5px;font-size:21px}.mcp-page-heading p{margin:0;color:var(--mut);font-size:12px;line-height:1.5}.mcp-page .mcp-section{gap:12px;margin-top:20px;padding:0;border:0}.mcp-page .mcp-section h3{font-size:14px}.mcp-page .mcp-section .mcp-setting-row h3{margin:0}.mcp-page .mcp-pill{display:inline-flex;align-items:center;gap:6px}.mcp-copy-row{display:flex;gap:8px;min-width:0}.mcp-copy-row input{flex:1;min-width:0;height:38px;box-sizing:border-box;font:12px ui-monospace,monospace}.mcp-copy-row .b{flex:none}.mcp-page .mcp-setting-label{display:block;margin-bottom:-7px}.mcp-page .mcp-secret input{min-width:0}.mcp-page .mcp-callout{margin-top:20px;padding:12px 14px;border:1px solid var(--ln);border-radius:10px;background:var(--in);font-size:12px;line-height:1.5;color:var(--mut)}.mcp-steps{display:grid;gap:12px;padding-left:22px;color:var(--mut);font-size:12px;line-height:1.55}.mcp-steps strong{color:var(--ink)}.mcp-tool-list article{display:grid;gap:5px;padding:12px;border:1px solid var(--ln);border-radius:10px;background:var(--in)}.mcp-tool-list code{font-size:12px;color:var(--ink);overflow-wrap:anywhere}.mcp-tool-list span{font-size:11px;color:var(--mut)}
+.mcp-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid var(--ln);background:var(--pn);flex:none}.mcp-dialog-footer>span{font-size:10px;color:var(--mut)}.mcp-dialog-footer .b{padding:8px 18px}
+@media(max-width:620px){#aibox{height:min(620px,94%)}.mcp-layout{grid-template-columns:140px minmax(0,1fr)}.mcp-sidebar{padding:14px 7px 9px}.mcp-sidebar-title{padding:0 4px 12px;gap:7px}.mcp-sidebar-title strong{font-size:11px}.mcp-sidebar-title small{font-size:9px}.mcp-sidebar-mark{width:28px;height:28px}.mcp-nav-item{gap:6px;padding:0 7px;font-size:11px}.mcp-nav-icon{width:16px}.mcp-content{padding:18px 13px}.mcp-page-heading h2{font-size:18px}.mcp-page-heading p{font-size:11px}.mcp-page .mcp-secret{align-items:stretch;flex-direction:column}.mcp-page .mcp-key-actions{justify-content:flex-end}.mcp-actions .b{min-width:0}.mcp-dialog-heading{padding:11px 14px}.mcp-dialog-footer{padding:8px 10px}}
+@media(max-height:440px){.mcp-dialog-heading{padding:7px 14px}.mcp-sidebar{padding-top:9px}.mcp-sidebar-title{padding-bottom:8px}.mcp-nav{padding-top:7px;gap:2px}.mcp-nav-item{min-height:33px}.mcp-content{padding-top:12px;padding-bottom:12px}.mcp-page-heading{padding-bottom:10px}.mcp-page .mcp-section{margin-top:12px;gap:9px}}
+</style>
 </head>
 <body>
 <header id="top">
@@ -679,19 +692,33 @@ body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 </div>
 <div id="cp" hidden><canvas id="cpsv" width="480" height="300"></canvas><input type="range" id="cph" min="0" max="360" aria-label="Matiz"><div class="cprow"><i id="cpold" title="Cor original"></i><i id="cpnew" title="Nova cor"></i><input id="cpx" maxlength="7" aria-label="Hexadecimal" placeholder="#000000"><button class="b" id="cped" title="Pegar cor da tela">Conta-gotas</button></div>
 <div class="cpl">Recentes</div><div class="sw" id="cprc"></div><div class="cpl">Do projeto</div><div class="sw" id="cppr"></div><div class="cpl">Paleta</div><div class="sw" id="cppl"></div></div>
-<div id="ai" hidden><div class="box" id="aibox">
-<div style="font-weight:800;font-size:15px">Conectar IA ao DraftLab</div>
-<section class="mcp-connect">
-<div class="mcp-head"><span class="mcp-kicker">SERVIDOR OFICIAL · DRAFTLAB MCP</span><div class="mcp-title"><strong>Servidor MCP do DraftLab</strong><span class="mcp-pill">Ativo</span></div><span class="hint">Conecte o endpoint ao Claude ou a outro cliente MCP. Cada instalação pode criar e rotacionar sua própria chave.</span></div>
-<div class="mcp-section"><h3>Servidor</h3><div class="mcp-setting-row"><span>Protocolo</span><strong>Streamable HTTP</strong></div><div class="mcp-setting-label">Endpoint URL</div><div class="mcp-copy-row"><input id="mcpShareUrl" type="url" readonly aria-label="Endereço do servidor MCP do DraftLab" value="https://draftlab-mcp.vercel.app/api/mcp"><button class="b" id="mcpShareCopy" type="button">Copiar URL</button></div></div>
-<div class="mcp-section"><h3>Autenticação</h3><div class="mcp-setting-row"><div><strong>Exigir token</strong><span class="hint">A proteção é obrigatória e não pode ser desligada.</span></div><span class="mcp-switch" role="img" aria-label="Token obrigatório: ligado"><i></i>On</span></div>
+<div id="ai" hidden><div class="box" id="aibox" role="dialog" aria-modal="true" aria-label="Configurações do DraftLab MCP">
+<div class="mcp-dialog-heading"><div><span class="mcp-kicker">SERVIDOR OFICIAL</span><strong>DraftLab MCP</strong></div><button class="ib mcp-close" id="aix" type="button" aria-label="Fechar">×</button></div>
+<div class="mcp-layout">
+<aside class="mcp-sidebar"><div class="mcp-sidebar-title"><span class="mcp-sidebar-mark">D</span><div><strong>DraftLab MCP</strong><small>Configurações do servidor</small></div></div>
+<nav class="mcp-nav" aria-label="Seções do MCP" role="tablist" aria-orientation="vertical">
+<button type="button" class="mcp-nav-item on" role="tab" aria-selected="true" aria-controls="mcp-panel-general" data-mcp-tab="general"><span class="mcp-nav-icon" aria-hidden="true">⌂</span><span>Geral</span></button>
+<button type="button" class="mcp-nav-item" role="tab" aria-selected="false" aria-controls="mcp-panel-auth" data-mcp-tab="auth"><span class="mcp-nav-icon" aria-hidden="true">◇</span><span>Autenticação</span></button>
+<button type="button" class="mcp-nav-item" role="tab" aria-selected="false" aria-controls="mcp-panel-connect" data-mcp-tab="connect"><span class="mcp-nav-icon" aria-hidden="true">↗</span><span>Conectar</span></button>
+<button type="button" class="mcp-nav-item" role="tab" aria-selected="false" aria-controls="mcp-panel-tools" data-mcp-tab="tools"><span class="mcp-nav-icon" aria-hidden="true">✣</span><span>Ferramentas</span></button>
+</nav><div class="mcp-sidebar-status"><i></i> Servidor ativo</div></aside>
+<main class="mcp-content">
+<section class="mcp-page" id="mcp-panel-general" role="tabpanel" aria-labelledby="mcp-tab-general"><div class="mcp-page-heading"><h2>Geral</h2><p>Endereço e informações do servidor MCP do DraftLab.</p></div>
+<div class="mcp-section"><h3>Servidor</h3><div class="mcp-setting-row"><span>Estado</span><span class="mcp-pill"><i></i>Ativo</span></div><div class="mcp-setting-row"><span>Protocolo</span><strong>Streamable HTTP</strong></div><label class="mcp-setting-label" for="mcpShareUrl">Endpoint URL</label><div class="mcp-copy-row"><input id="mcpShareUrl" type="url" readonly aria-label="Endereço do servidor MCP do DraftLab" value="https://draftlab-mcp.vercel.app/api/mcp"><button class="b" id="mcpShareCopy" type="button">Copiar URL</button></div></div>
+<div class="mcp-callout">Use este endereço ao adicionar o DraftLab como servidor MCP remoto no seu cliente de IA.</div></section>
+<section class="mcp-page" id="mcp-panel-auth" role="tabpanel" aria-labelledby="mcp-tab-auth" hidden><div class="mcp-page-heading"><h2>Autenticação</h2><p>Crie e gerencie sua chave pessoal de acesso.</p></div>
+<div class="mcp-section"><div class="mcp-setting-row"><div><h3>Exigir token</h3><span class="hint">A proteção é obrigatória e não pode ser desligada.</span></div><span class="mcp-switch" role="img" aria-label="Token obrigatório: ligado"><i></i>On</span></div>
 <label class="mcp-setting-label" for="mcpTokenLabel">Nome desta chave</label><input id="mcpTokenLabel" class="mcp-label-input" type="text" maxlength="80" value="DraftLab · este dispositivo" autocomplete="off">
-<div class="mcp-setting-label">Bearer Token</div><div class="mcp-secret"><input id="mcpAccessKey" class="mcp-key-input" type="password" placeholder="Gere uma chave pessoal" aria-label="Bearer Token do DraftLab MCP" autocomplete="off" spellcheck="false"><div class="mcp-key-actions"><button class="b" id="mcpToggleKey" type="button" aria-label="Mostrar token">Mostrar</button><button class="b" id="mcpCopyKey" type="button">Copiar Token</button></div></div>
+<label class="mcp-setting-label" for="mcpAccessKey">Bearer Token</label><div class="mcp-secret"><input id="mcpAccessKey" class="mcp-key-input" type="password" placeholder="Gere uma chave pessoal" aria-label="Bearer Token do DraftLab MCP" autocomplete="off" spellcheck="false"><div class="mcp-key-actions"><button class="b" id="mcpToggleKey" type="button" aria-label="Mostrar token">Mostrar</button><button class="b" id="mcpCopyKey" type="button">Copiar Token</button></div></div>
 <div class="mcp-actions"><button class="b on" id="mcpGenerateKey" type="button">Gerar Token</button><button class="b" id="mcpRotateKey" type="button">Rotacionar Token</button><button class="b" id="mcpRevokeKey" type="button">Revogar</button></div>
-<span class="hint">Gere uma chave pessoal e use-a no login OAuth do Claude ou como Bearer em outro cliente. O valor fica salvo somente neste navegador para você copiar ou rotacionar; o servidor guarda apenas o hash. Qualquer pessoa pode se registrar. Não compartilhe a chave.</span></div>
-<div class="mcp-section"><h3>Ferramentas</h3><span class="hint"><code>draftlab_class_catalog</code> · catálogo de classes Roblox; <code>draftlab_project_schema</code> · formato de projetos; <code>draftlab_export_rbxmx</code> · exportação para Roblox Studio.</span></div>
-</section>
-<button class="b on" id="aix" type="button">Fechar</button></div></div>
+<span class="hint">A chave pessoal é salva somente neste navegador. O servidor guarda apenas o hash. Rotacionar invalida a chave anterior; revogar remove o acesso. Não compartilhe seu token.</span></div></section>
+<section class="mcp-page" id="mcp-panel-connect" role="tabpanel" aria-labelledby="mcp-tab-connect" hidden><div class="mcp-page-heading"><h2>Conectar</h2><p>Configure o DraftLab MCP no Claude ou em outro cliente compatível.</p></div>
+<div class="mcp-section"><h3>Configuração do cliente</h3><ol class="mcp-steps"><li>Adicione um servidor MCP remoto por <strong>Streamable HTTP</strong>.</li><li>Use o endpoint da seção <strong>Geral</strong>.</li><li>No Claude, escolha o login OAuth. Em outros clientes, configure <strong>Bearer Token</strong> e cole sua chave pessoal.</li></ol><button class="b on" type="button" data-mcp-open-tab="auth">Abrir autenticação</button></div>
+<div class="mcp-callout">Nunca coloque o segredo administrativo do servidor no cliente. Use somente sua chave pessoal.</div></section>
+<section class="mcp-page" id="mcp-panel-tools" role="tabpanel" aria-labelledby="mcp-tab-tools" hidden><div class="mcp-page-heading"><h2>Ferramentas</h2><p>Recursos do DraftLab disponíveis para o cliente MCP conectado.</p></div>
+<div class="mcp-section mcp-tool-list"><article><code>draftlab_class_catalog</code><span>Consultar o catálogo de classes Roblox.</span></article><article><code>draftlab_project_schema</code><span>Ver o formato de projetos compatível.</span></article><article><code>draftlab_export_rbxmx</code><span>Exportar projetos para Roblox Studio em RBXMX.</span></article></div></section>
+</main></div>
+<div class="mcp-dialog-footer"><span>Suas chaves são individuais e revogáveis.</span><button class="b on" id="mcpDone" type="button">Concluído</button></div></div></div>
 <div id="stg" hidden><div class="box" id="stb"><div style="font-weight:800;font-size:15px">Estilos de contorno</div><div id="stc"></div><label class="ck"><input type="checkbox" id="stcn" checked>Ajustar os cantos ao estilo</label><div id="stgrid"></div><button class="b" id="stx" type="button">Fechar</button></div></div>
 <div id="lgm" hidden role="menu"></div>
 <div id="modal" hidden><div class="box"><div id="mb" style="display:grid;gap:10px"></div><button class="b" id="mc">Fechar</button></div></div>
@@ -1652,7 +1679,7 @@ const UI2={tab:'lay',nol:0,nor:0};try{Object.assign(UI2,JSON.parse(localStorage.
 function ui2(){$('#chat').hidden=UI2.tab!=='chat';$('#lw').hidden=UI2.tab!=='lay';$('#tbc').classList.toggle('on',UI2.tab==='chat');$('#tbe').classList.toggle('on',UI2.tab==='lay');document.body.classList.toggle('nol',!!UI2.nol);document.body.classList.toggle('nor',!!UI2.nor);$('#tgl').classList.toggle('on',!UI2.nol);$('#tgr').classList.toggle('on',!UI2.nor);try{localStorage.setItem('ligma-ui2',JSON.stringify(UI2))}catch(e){}setTimeout(()=>dispatchEvent(new Event('resize')),30)}
 $('#tbc').onclick=()=>{UI2.tab='chat';ui2()};$('#tbe').onclick=()=>{UI2.tab='lay';ui2()};
 $('#tgl').onclick=()=>{UI2.nol=UI2.nol?0:1;ui2()};$('#tgr').onclick=()=>{UI2.nor=UI2.nor?0:1;ui2()};
-$('#aib').onclick=()=>{UI2.nol=0;UI2.tab='chat';ui2();clearMcpAccessKey();$('#ai').hidden=false};
+$('#aib').onclick=()=>{UI2.nol=0;UI2.tab='chat';ui2();clearMcpAccessKey();mcpShowTab('general');$('#ai').hidden=false};
 /* MCP panel: this app publishes the DraftLab MCP server; AI clients connect externally. */
 function chDraw(){}
 function chCtx(){}
@@ -1660,7 +1687,7 @@ function chPid(){}
 function chLoad(){}
 function chConn(){clearMcpAccessKey();$('#ai').hidden=false}
 $('#cconn').onclick=chConn;
-$('#aix').onclick=()=>{$('#ai').hidden=true;clearMcpAccessKey()};
+const mcpTabs=[...document.querySelectorAll('[data-mcp-tab]')];function mcpShowTab(name){mcpTabs.forEach(tab=>{const active=tab.dataset.mcpTab===name;tab.classList.toggle('on',active);tab.setAttribute('aria-selected',String(active));const panel=$('#mcp-panel-'+tab.dataset.mcpTab);if(panel)panel.hidden=!active});const activeTab=mcpTabs.find(tab=>tab.dataset.mcpTab===name);if(activeTab)activeTab.id='mcp-tab-'+name}mcpTabs.forEach(tab=>{tab.id='mcp-tab-'+tab.dataset.mcpTab;tab.onclick=()=>mcpShowTab(tab.dataset.mcpTab)});document.querySelectorAll('[data-mcp-open-tab]').forEach(button=>button.onclick=()=>mcpShowTab(button.dataset.mcpOpenTab));$('#mcpDone').onclick=()=>$('#aix').onclick();$('#aix').onclick=()=>{$('#ai').hidden=true;clearMcpAccessKey()};
 $('#ai').addEventListener('pointerdown',e=>{if(e.target===$('#ai'))$('#aix').onclick()});
 $('#mcpShareCopy').onclick=mcpCopyEndpoint;
 $('#mcpGenerateKey').onclick=mcpGenerateKey;
