@@ -23,4 +23,4 @@ npm install
 npm test
 ```
 
-O diretório `mcp/` é a raiz do projeto Vercel. A interface web local do DraftLab usa `mobile/index.html` e permanece independente deste serviço.
+O diretório `mcp/` é a raiz do projeto Vercel, configurado como Next.js para que Vercel reconheça a primeira implantação; o endpoint MCP fica em `pages/api/mcp.js`. A interface web local do DraftLab usa `mobile/index.html` e permanece independente deste serviço.
