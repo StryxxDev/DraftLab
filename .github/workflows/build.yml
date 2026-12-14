@@ -40,6 +40,28 @@ jobs:
           cp mobile/index.html project/DraftLab_APK_GitHub/app/src/main/assets/index.html
           cp mobile/draftlab-logo.png project/DraftLab_APK_GitHub/app/src/main/assets/draftlab-logo.png
 
+      - name: Bust remote UI cache for this build
+        env:
+          REMOTE_UI_BUILD: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path("project/DraftLab_APK_GitHub/app/src/main/java/com/draftlab/app/MainActivity.java")
+          source = path.read_text()
+          old_url = 'https://raw.githubusercontent.com/StryxxDev/DraftLab/main/mobile/index.html'
+          new_url = old_url + '?release=' + os.environ['REMOTE_UI_BUILD']
+          if old_url not in source:
+              raise SystemExit('Remote UI source URL not found')
+          source = source.replace(old_url, new_url, 1)
+          old_version = 'REMOTE_UI_CACHE_VERSION = "3"'
+          new_version = 'REMOTE_UI_CACHE_VERSION = "' + os.environ['REMOTE_UI_BUILD'] + '"'
+          if old_version not in source:
+              raise SystemExit('Remote UI cache version not found')
+          path.write_text(source.replace(old_version, new_version, 1))
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
