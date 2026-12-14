@@ -537,7 +537,7 @@ main{grid-template-rows:minmax(0,1fr)!important}
 body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 </style>
 <style id="mcp-settings-layout">
-#aibox{width:min(960px,calc(100vw - 40px));max-width:min(960px,calc(100vw - 40px));height:min(650px,calc(100vh - 40px));max-height:calc(100vh - 40px);margin:0;align-self:center;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;border-radius:18px}
+#aibox{width:min(1040px,calc(100vw - 32px));max-width:min(1040px,calc(100vw - 32px));height:min(700px,calc(100vh - 32px));max-height:calc(100vh - 32px);margin:0;align-self:center;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;border-radius:18px}
 .mcp-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--ln);background:var(--pn);flex:none}
 .mcp-dialog-heading>div{display:grid;gap:2px}.mcp-dialog-heading strong{font-size:16px}.mcp-close{font-size:22px;line-height:1;width:34px;height:34px;flex:none}
 .mcp-layout{display:grid;grid-template-columns:205px minmax(0,1fr);flex:1;min-height:0;background:var(--pn)}
@@ -702,7 +702,7 @@ body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 <button type="button" class="mcp-nav-item" role="tab" aria-selected="false" aria-controls="mcp-panel-connect" data-mcp-tab="connect"><span class="mcp-nav-icon" aria-hidden="true">↗</span><span>Conectar</span></button>
 <button type="button" class="mcp-nav-item" role="tab" aria-selected="false" aria-controls="mcp-panel-tools" data-mcp-tab="tools"><span class="mcp-nav-icon" aria-hidden="true">✣</span><span>Ferramentas</span></button>
 </nav><div class="mcp-sidebar-status"><i></i> Servidor ativo</div></aside>
-<main class="mcp-content">
+<div class="mcp-content">
 <section class="mcp-page" id="mcp-panel-general" role="tabpanel" aria-labelledby="mcp-tab-general"><div class="mcp-page-heading"><h2>Geral</h2><p>Endereço e informações do servidor MCP do DraftLab.</p></div>
 <div class="mcp-section"><h3>Servidor</h3><div class="mcp-setting-row"><span>Estado</span><span class="mcp-pill"><i></i>Ativo</span></div><div class="mcp-setting-row"><span>Protocolo</span><strong>Streamable HTTP</strong></div><label class="mcp-setting-label" for="mcpShareUrl">Endpoint URL</label><div class="mcp-copy-row"><input id="mcpShareUrl" type="url" readonly aria-label="Endereço do servidor MCP do DraftLab" value="https://draftlab-mcp.vercel.app/api/mcp"><button class="b" id="mcpShareCopy" type="button">Copiar URL</button></div></div>
 <div class="mcp-callout">Use este endereço ao adicionar o DraftLab como servidor MCP remoto no seu cliente de IA.</div></section>
@@ -717,7 +717,7 @@ body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 <div class="mcp-callout">Nunca coloque o segredo administrativo do servidor no cliente. Use somente sua chave pessoal.</div></section>
 <section class="mcp-page" id="mcp-panel-tools" role="tabpanel" aria-labelledby="mcp-tab-tools" hidden><div class="mcp-page-heading"><h2>Ferramentas</h2><p>Recursos do DraftLab disponíveis para o cliente MCP conectado.</p></div>
 <div class="mcp-section mcp-tool-list"><article><code>draftlab_class_catalog</code><span>Consultar o catálogo de classes Roblox.</span></article><article><code>draftlab_project_schema</code><span>Ver o formato de projetos compatível.</span></article><article><code>draftlab_export_rbxmx</code><span>Exportar projetos para Roblox Studio em RBXMX.</span></article></div></section>
-</main></div>
+</div></div>
 <div class="mcp-dialog-footer"><span>Suas chaves são individuais e revogáveis.</span><button class="b on" id="mcpDone" type="button">Concluído</button></div></div></div>
 <div id="stg" hidden><div class="box" id="stb"><div style="font-weight:800;font-size:15px">Estilos de contorno</div><div id="stc"></div><label class="ck"><input type="checkbox" id="stcn" checked>Ajustar os cantos ao estilo</label><div id="stgrid"></div><button class="b" id="stx" type="button">Fechar</button></div></div>
 <div id="lgm" hidden role="menu"></div>
