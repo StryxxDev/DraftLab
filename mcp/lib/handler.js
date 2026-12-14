@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
-import { CLASS_CATALOG, createRbxmx } from '../lib/rbxmx.js';
+import { CLASS_CATALOG, createRbxmx } from './rbxmx.js';
 
 const MAX_BODY_BYTES = 1_100_000;
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import handler from '../api/mcp.js';
+import handler from '../lib/handler.js';
 
 test('allows browser MCP clients to send Authorization during CORS preflight', async () => {
   const server = createServer((req, res) => handler(req, res));

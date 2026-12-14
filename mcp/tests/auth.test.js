@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import handler from '../api/mcp.js';
+import handler from '../lib/handler.js';
 
 async function requestWithEnvironment(env, authorization) {
   const previous = { NODE_ENV: process.env.NODE_ENV, MCP_BEARER_TOKEN: process.env.MCP_BEARER_TOKEN };
