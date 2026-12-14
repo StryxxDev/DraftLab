@@ -270,7 +270,7 @@ body.big .hd{width:calc(18px*var(--k));height:calc(18px*var(--k));margin:calc(-9
 .mcp-connect{display:grid;gap:11px;padding:14px;border:1px solid color-mix(in srgb,var(--ac) 30%,var(--ln));border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 7%,var(--pn)),var(--in));box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .mcp-head{display:grid;gap:5px}.mcp-head strong{font-size:15px}.mcp-kicker{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--ac)}.mcp-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.mcp-pill{padding:3px 8px;border:1px solid var(--ln);border-radius:999px;color:var(--mut);font-size:10px;font-weight:700}
 .mcp-connect .hint{font-size:12px;line-height:1.5;color:var(--mut)}
-.mcp-secret{display:flex;gap:6px;align-items:center}.mcp-secret input{flex:1;min-width:0}.mcp-secret .b{flex:none;padding:5px 10px;font-size:12px}
+.mcp-secret{display:flex;gap:6px;align-items:center}.mcp-secret input{flex:1;min-width:0}.mcp-secret .b{flex:none;padding:5px 10px;font-size:12px}.mcp-key-input{font:12px ui-monospace,monospace!important}.mcp-key-actions{display:flex;gap:6px;flex:none}.mcp-key-actions .b{padding:5px 9px;font-size:11px}
 .mcp-actions{display:flex;gap:8px;flex-wrap:wrap}.mcp-actions .b{flex:1;min-width:120px}.mcp-actions .b:disabled{opacity:.48;cursor:not-allowed}
 .mcp-enable{font-size:12px!important;line-height:1.4}.mcp-enable input:disabled{opacity:.5}
 .mcp-status{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--pn)}
@@ -683,8 +683,8 @@ body:has(#dm:not([hidden])) #dl-landscape-gate{display:none!important}
 <section class="mcp-connect">
 <div class="mcp-head"><span class="mcp-kicker">SERVIDOR OFICIAL · DRAFTLAB MCP</span><div class="mcp-title"><strong>Use nossas ferramentas no Claude, ChatGPT e outros clientes MCP</strong></div><span class="hint">Este é o servidor MCP do DraftLab. Adicione o endereço abaixo como conector/plugin remoto na IA que você usa.</span></div>
 <div class="mcp-copy-row"><input id="mcpShareUrl" type="url" readonly aria-label="Endereço do servidor MCP do DraftLab" value="https://draftlab-mcp.vercel.app/api/mcp"><button class="b on" id="mcpShareCopy" type="button">Copiar URL</button></div>
-<ol class="mcp-steps"><li>Adicione a URL como servidor MCP remoto no Claude, ChatGPT ou outro cliente.</li><li>Escolha autenticação Bearer e informe o token configurado na Vercel.</li><li>Salve a conexão e autorize as ferramentas no próprio cliente.</li></ol>
-<div class="mcp-security"><strong>Autenticação obrigatória</strong><span class="hint">No cliente MCP, configure autenticação Bearer e use o valor de <code>MCP_BEARER_TOKEN</code> em Settings → Environment Variables do projeto DraftLab MCP na Vercel. O token não é colocado no app nem incluído na URL. Não compartilhe esse segredo.</span></div>
+<ol class="mcp-steps"><li>Adicione a URL como servidor MCP remoto no Claude ou em outro cliente compatível.</li><li>No Claude, conclua o login OAuth e informe a chave de acesso na página segura do DraftLab. Em clientes com Bearer manual, configure o cabeçalho <code>Authorization: Bearer</code>.</li><li>Salve a conexão e autorize as ferramentas no próprio cliente.</li></ol>
+<div class="mcp-security"><strong>Chave de acesso</strong><span class="hint">Cole abaixo a chave que recebeu do administrador para copiá-la ao configurar o cliente. O DraftLab não a salva nem a envia: ela permanece apenas enquanto esta janela está aberta. Não cole a chave em conversas.</span><div class="mcp-secret"><input id="mcpAccessKey" class="mcp-key-input" type="password" placeholder="Cole sua chave de acesso" aria-label="Chave de acesso MCP" autocomplete="off" spellcheck="false"><div class="mcp-key-actions"><button class="b" id="mcpToggleKey" type="button" aria-label="Mostrar chave">Mostrar</button><button class="b on" id="mcpCopyKey" type="button">Copiar chave</button></div></div></div>
 <div class="mcp-security"><strong>Ferramentas disponíveis</strong><span class="hint"><code>draftlab_class_catalog</code> · catálogo de classes Roblox; <code>draftlab_project_schema</code> · formato de projetos; <code>draftlab_export_rbxmx</code> · exportação para Roblox Studio.</span></div>
 <span class="hint">O cliente precisa oferecer servidores MCP remotos via Streamable HTTP e permitir o cabeçalho <code>Authorization: Bearer</code>. A configuração e a autenticação são feitas no próprio Claude, ChatGPT ou cliente escolhido.</span>
 </section>
@@ -1578,6 +1578,8 @@ $('#ptexpng').onclick=()=>{const n=cur(),t=n&&texInfo(n,2);if(!t){toast('Escolha
 const MCP_SERVER_URL='https://draftlab-mcp.vercel.app/api/mcp';
 try{localStorage.removeItem('ligma-ai-v1')}catch(e){}
 async function mcpCopyEndpoint(){const input=$('#mcpShareUrl'),value=MCP_SERVER_URL;input.value=value;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value)}else{input.focus();input.select();if(!document.execCommand('copy'))throw new Error('copy failed')}toast(tx('Endereço MCP copiado.'))}catch(e){input.focus();input.select();toast(tx('Endereço selecionado. Copie manualmente.'))}}
+function clearMcpAccessKey(){const input=$('#mcpAccessKey');if(input){input.value='';input.type='password'}const toggle=$('#mcpToggleKey');if(toggle){toggle.textContent='Mostrar';toggle.setAttribute('aria-label','Mostrar chave')}}
+async function mcpCopyAccessKey(){const input=$('#mcpAccessKey'),key=input?.value.trim();if(!key){toast(tx('Cole sua chave de acesso primeiro.'));input?.focus();return}try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(key);else{const temp=document.createElement('textarea');temp.value=key;temp.readOnly=true;temp.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.append(temp);temp.select();const ok=document.execCommand('copy');temp.remove();if(!ok)throw new Error('copy failed')}toast(tx('Chave de acesso copiada.'))}catch(e){toast(tx('Não foi possível copiar. Use Mostrar para copiar manualmente.'))}}
 
 const LANGS=[['pt','Português'],['en','English'],['es','Español']],LANGNAME={pt:'Brazilian Portuguese',en:'English',es:'Spanish'};
 let LANG='pt';try{const l=localStorage.getItem('ligma-lang');if(l&&LANGS.some(x=>x[0]===l))LANG=l;else{const n=(navigator.language||'').slice(0,2);if(n==='en'||n==='es')LANG=n}}catch(e){}
@@ -1640,17 +1642,19 @@ const UI2={tab:'lay',nol:0,nor:0};try{Object.assign(UI2,JSON.parse(localStorage.
 function ui2(){$('#chat').hidden=UI2.tab!=='chat';$('#lw').hidden=UI2.tab!=='lay';$('#tbc').classList.toggle('on',UI2.tab==='chat');$('#tbe').classList.toggle('on',UI2.tab==='lay');document.body.classList.toggle('nol',!!UI2.nol);document.body.classList.toggle('nor',!!UI2.nor);$('#tgl').classList.toggle('on',!UI2.nol);$('#tgr').classList.toggle('on',!UI2.nor);try{localStorage.setItem('ligma-ui2',JSON.stringify(UI2))}catch(e){}setTimeout(()=>dispatchEvent(new Event('resize')),30)}
 $('#tbc').onclick=()=>{UI2.tab='chat';ui2()};$('#tbe').onclick=()=>{UI2.tab='lay';ui2()};
 $('#tgl').onclick=()=>{UI2.nol=UI2.nol?0:1;ui2()};$('#tgr').onclick=()=>{UI2.nor=UI2.nor?0:1;ui2()};
-$('#aib').onclick=()=>{UI2.nol=0;UI2.tab='chat';ui2();$('#ai').hidden=false};
+$('#aib').onclick=()=>{UI2.nol=0;UI2.tab='chat';ui2();clearMcpAccessKey();$('#ai').hidden=false};
 /* MCP panel: this app publishes the DraftLab MCP server; AI clients connect externally. */
 function chDraw(){}
 function chCtx(){}
 function chPid(){}
 function chLoad(){}
-function chConn(){$('#ai').hidden=false}
+function chConn(){clearMcpAccessKey();$('#ai').hidden=false}
 $('#cconn').onclick=chConn;
-$('#aix').onclick=()=>{$('#ai').hidden=true};
+$('#aix').onclick=()=>{$('#ai').hidden=true;clearMcpAccessKey()};
 $('#ai').addEventListener('pointerdown',e=>{if(e.target===$('#ai'))$('#aix').onclick()});
 $('#mcpShareCopy').onclick=mcpCopyEndpoint;
+$('#mcpCopyKey').onclick=mcpCopyAccessKey;
+$('#mcpToggleKey').onclick=()=>{const input=$('#mcpAccessKey'),show=input.type==='password';input.type=show?'text':'password';$('#mcpToggleKey').textContent=show?'Ocultar':'Mostrar';$('#mcpToggleKey').setAttribute('aria-label',show?'Ocultar chave':'Mostrar chave');input.focus()};
 ui2();setLang(LANG);chDraw();chCtx();
 /* ===== texturas: lista, ZIP ===== */
 const texSig=n=>[n.tex,n.texc||'',n.texs||100,n.texo==null?'':n.texo,n.tex==='img'&&n.texImg?n.texImg.length+n.texImg.slice(-24):''].join('|');
