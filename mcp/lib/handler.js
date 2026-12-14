@@ -3,7 +3,7 @@ import { verifyDraftLabAccessToken, MCP_RESOURCE_URL } from './oauth.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import { CLASS_CATALOG, createRbxmx } from './rbxmx.js';
-import { normalizeEditorProject } from './editor-project.js';
+import { EDITOR_PROJECT_SCHEMA, normalizeEditorProject } from './editor-project.js';
 import { listEditorProjects, getEditorProject, queueEditorProjectEdit, EditorProjectStoreError } from './editor-project-store.js';
 
 const MAX_BODY_BYTES = 1_100_000;
@@ -48,7 +48,7 @@ function createServer(ownerTokenHash = null) {
 
   server.registerTool('draftlab_project_schema', {
     title: 'Formato de projeto UI do DraftLab',
-    description: 'Retorna as regras e exemplos para montar um projeto que pode ser convertido para RBXMX pelo DraftLab.',
+    description: 'Formato de entrada do exportador RBXMX (className/properties/children). Este NÃO é o JSON nativo de edição do editor; para editar projetos existentes, use draftlab_editor_project_schema.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: {}
   }, async () => ({
@@ -80,15 +80,34 @@ function createServer(ownerTokenHash = null) {
     }]
   }));
 
+  server.registerTool('draftlab_editor_project_schema', {
+    title: 'Formato nativo de projeto do editor DraftLab',
+    description: 'Documenta exatamente o formato nativo JSON usado por draftlab_editor_read_project e draftlab_editor_replace_project. Não confundir com o formato className/properties/children do exportador RBXMX.',
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    inputSchema: {}
+  }, async () => ({
+    content: [{ type: 'text', text: JSON.stringify(EDITOR_PROJECT_SCHEMA, null, 2) }],
+    structuredContent: EDITOR_PROJECT_SCHEMA
+  }));
+
   server.registerTool('draftlab_editor_projects', {
     title: 'Projetos compartilhados com o DraftLab MCP',
-    description: 'Lista somente os projetos que o usuário compartilhou explicitamente com o MCP dentro do DraftLab.',
+    description: 'Lista somente projetos compartilhados explicitamente, com revisão/fila pendente, idade da fila, último polling e ack, intervalo de polling de 2,5 s, presença recente, última sincronização e erro de sincronização.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: {}
   }, async () => {
     if (!ownerTokenHash) return { isError: true, content: [{ type: 'text', text: 'Esta conexão não está vinculada a uma chave pessoal. No DraftLab, crie uma chave pessoal e compartilhe o projeto atual com o MCP.' }] };
     try {
-      const projects = await listEditorProjects(ownerTokenHash);
+      const rows = await listEditorProjects(ownerTokenHash);
+      const projects = rows.map((project) => ({
+        ...project,
+        syncStatus: project.syncStatus ? {
+          ...project.syncStatus,
+          lastPollAt: project.syncStatus.lastSeenAt || null,
+          lastAckAt: project.syncStatus.lastAppliedAt || null,
+          pollIntervalMs: 2500
+        } : null
+      }));
       return { content: [{ type: 'text', text: JSON.stringify(projects, null, 2) }], structuredContent: { projects } };
     } catch (error) {
       return { isError: true, content: [{ type: 'text', text: error instanceof EditorProjectStoreError ? error.message : 'Não foi possível listar os projetos compartilhados.' }] };
@@ -97,7 +116,7 @@ function createServer(ownerTokenHash = null) {
 
   server.registerTool('draftlab_editor_read_project', {
     title: 'Ler projeto compartilhado do DraftLab',
-    description: 'Lê o conteúdo atual de um projeto que o usuário compartilhou com o MCP. Inclui os elementos nativos do editor DraftLab e uma revisão pendente, se houver.',
+    description: 'Lê o conteúdo atual de um projeto compartilhado, sua revisão e o diagnóstico de sincronização: editor conectado/desconectado, último polling, último ack, intervalo de polling de 2,5 s, última publicação, idade da fila e erro de sincronização reportado.',
     annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     inputSchema: { projectId: z.string().min(1).max(80).describe('ID retornado por draftlab_editor_projects') }
   }, async ({ projectId }) => {
@@ -106,7 +125,19 @@ function createServer(ownerTokenHash = null) {
       const state = await getEditorProject(ownerTokenHash, projectId);
       if (!state) return { isError: true, content: [{ type: 'text', text: 'Projeto não compartilhado ou removido.' }] };
       const project = state.pendingProject || state.project;
-      return { content: [{ type: 'text', text: JSON.stringify({ revision: state.pendingRevision || state.revision, pending: !!state.pendingProject, project }, null, 2) }], structuredContent: { revision: state.pendingRevision || state.revision, pending: !!state.pendingProject, project } };
+      const pending = !!state.pendingProject;
+      const syncStatus = {
+        ...state.syncStatus,
+        pending,
+        pendingReason: pending ? (state.syncStatus?.editorConnected ? 'editor_connected_but_not_yet_applied' : 'editor_not_recently_seen') : null,
+        pendingSince: state.pendingSince || null,
+        pendingAgeSeconds: state.pendingAgeSeconds ?? null,
+        lastPollAt: state.syncStatus?.lastSeenAt || null,
+        lastAckAt: state.syncStatus?.lastAppliedAt || null,
+        pollIntervalMs: 2500
+      };
+      const result = { revision: state.pendingRevision || state.revision, pending, project, syncStatus };
+      return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result };
     } catch (error) {
       return { isError: true, content: [{ type: 'text', text: error instanceof EditorProjectStoreError ? error.message : 'Não foi possível ler o projeto compartilhado.' }] };
     }
@@ -114,7 +145,7 @@ function createServer(ownerTokenHash = null) {
 
   server.registerTool('draftlab_editor_replace_project', {
     title: 'Editar projeto no DraftLab',
-    description: 'Enfileira uma substituição validada do conteúdo de um projeto compartilhado. O DraftLab aplica a alteração quando estiver aberto e sincronizado. Leia primeiro o projeto e preserve os elementos que não devem mudar. O usuário pode interromper o compartilhamento a qualquer momento.',
+    description: 'Enfileira uma substituição completa do JSON nativo do editor. Consulte draftlab_editor_project_schema (não draftlab_project_schema, que é apenas RBXMX), leia a revisão atual e preserve os elementos que não devem mudar. Valida tipos, campos desconhecidos, geometria e conteúdo visível; erros indicam o campo/tipo inválido. O DraftLab aplica a alteração quando estiver aberto e sincronizado.',
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     inputSchema: {
       projectId: z.string().min(1).max(80).describe('ID retornado por draftlab_editor_projects'),

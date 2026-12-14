@@ -5,11 +5,12 @@ Servidor MCP remoto em Streamable HTTP para usar ferramentas do DraftLab em clie
 ## Ferramentas MCP
 
 - `draftlab_class_catalog`: lista classes UI Roblox suportadas.
-- `draftlab_project_schema`: apresenta o formato e o exemplo de exportação RBXMX.
+- `draftlab_project_schema`: descreve apenas o formato de exportação RBXMX (`className`, `properties`, `children`); não é o JSON do editor.
+- `draftlab_editor_project_schema`: descreve o formato nativo do editor (`id`, `type`, geometria e propriedades DraftLab) e traz exemplos válidos de `shape`, `frame`, `rect`, `ellipse`, `text`, `image` e `art`.
 - `draftlab_export_rbxmx`: valida JSON de UI Roblox e retorna um `.rbxmx` para importar no Roblox Studio.
-- `draftlab_editor_projects`: lista apenas os projetos compartilhados com a chave pessoal MCP autenticada.
-- `draftlab_editor_read_project`: lê o projeto compartilhado e informa se há uma edição pendente.
-- `draftlab_editor_replace_project`: valida e enfileira uma substituição completa. O DraftLab aplica e salva no armazenamento local quando o projeto é aberto e o app pode sincronizar.
+- `draftlab_editor_projects`: lista apenas os projetos compartilhados com a chave pessoal MCP autenticada, incluindo última batida de polling (intervalo de 2,5 s), último ack e estado de sincronização.
+- `draftlab_editor_read_project`: lê o projeto compartilhado e informa revisão, presença recente do editor, horário do último polling e ack, intervalo de polling de 2,5 s, última sincronização/aplicação, idade da fila pendente e último erro reportado.
+- `draftlab_editor_replace_project`: exige a revisão lida, valida o formato nativo e enfileira a edição. O DraftLab aplica e salva no armazenamento local quando o projeto está aberto e o app pode sincronizar.
 
 Edits são enfileirados no Supabase até a interface os confirmar. Não é possível editar o armazenamento local enquanto o DraftLab está fechado; quando o projeto for aberto novamente, a ponte busca a alteração, salva localmente e confirma sua aplicação. Há limite de 900 KB e até 1.000 elementos; campos, tipos, IDs, hierarquia e imagens são validados antes da escrita. Cada edição exige a revisão obtida na leitura e falha com conflito se o projeto mudou desde então, evitando sobrescrever alterações recentes. Edição pendente bloqueia uma segunda solicitação até o app sincronizar. O usuário pode interromper o compartilhamento no painel MCP, que apaga a cópia remota.
 
@@ -29,7 +30,7 @@ No app DraftLab, abra o painel **MCP**, gere sua chave pessoal e copie `https://
 
 ## Desenvolvimento, migração e testes
 
-A migration `supabase/migrations/20261210000000_mcp_editor_projects.sql` cria o armazenamento isolado e as funções RPC. Ela foi aplicada ao projeto Supabase DraftLab MCP. Para desenvolvimento local:
+As migrations `supabase/migrations/20261210000000_mcp_editor_projects.sql`, `20261210010000_mcp_editor_revision_check.sql` e `20261214054101_mcp_editor_sync_diagnostics.sql` criam o armazenamento, as verificações de revisão e o diagnóstico de presença/fila. As três migrations estão aplicadas ao projeto Supabase DraftLab MCP; o código MCP atualizado depende de publicar esta versão. Para desenvolvimento local:
 
 ```sh
 npm install

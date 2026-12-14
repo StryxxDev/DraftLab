@@ -71,4 +71,12 @@ export async function unshareEditorProject(tokenHash, projectId) {
   return rpc('mcp_editor_unshare_project', { p_token_hash: tokenHash, p_project_id: projectId });
 }
 
+export async function reportEditorHeartbeat(tokenHash, projectId, error = null) {
+  return rpc('mcp_editor_heartbeat', {
+    p_token_hash: tokenHash,
+    p_project_id: projectId,
+    p_error: typeof error === 'string' ? error.slice(0, 300) : null
+  });
+}
+
 export { EditorProjectStoreError };

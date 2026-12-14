@@ -27,6 +27,7 @@ async function withApi(run) {
     if (name === 'mcp_check_access_token_hash') return new Response('true', { status: 200 });
     if (name === 'mcp_editor_publish_project') return new Response(JSON.stringify({ revision: 1, updatedAt: '2026-12-10T00:00:00Z' }), { status: 200 });
     if (name === 'mcp_editor_get_project') return new Response('null', { status: 200 });
+    if (name === 'mcp_editor_heartbeat') return new Response('true', { status: 200 });
     return new Response('false', { status: 200 });
   };
   const server = createServer(async (req, res) => {
@@ -63,6 +64,21 @@ test('publishes only a validated project under the authenticated personal key', 
     assert.equal(calls[0].args.p_token_hash, createHash('sha256').update(personalToken).digest('hex'));
     assert.equal(calls[1].name, 'mcp_editor_publish_project');
     assert.deepEqual(calls[1].args.p_project, project);
+  });
+});
+
+test('records an authenticated editor heartbeat and caps diagnostic errors', async () => {
+  await withApi(async (url, calls, requestFetch) => {
+    const response = await requestFetch(`${url}/projects/p_123/heartbeat`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${personalToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ error: 'x'.repeat(500) })
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).recorded, true);
+    const heartbeat = calls.find((call) => call.name === 'mcp_editor_heartbeat');
+    assert.equal(heartbeat.args.p_project_id, 'p_123');
+    assert.equal(heartbeat.args.p_error.length, 300);
   });
 });
 
