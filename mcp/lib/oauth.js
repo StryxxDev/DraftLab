@@ -127,7 +127,7 @@ function sendHtml(res, status, html) {
 }
 
 function loginPage(requestToken, error = '') {
-  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar ao DraftLab MCP</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101114;color:#f4f5f7;font:16px system-ui,-apple-system,Segoe UI,sans-serif}.card{box-sizing:border-box;width:min(420px,calc(100% - 28px));padding:26px;border:1px solid #30343c;border-radius:20px;background:#191b20;box-shadow:0 18px 60px #0008}h1{margin:0 0 8px;font-size:21px}.muted{color:#aab0ba;line-height:1.5;font-size:14px}label{display:block;margin:20px 0 7px;font-size:13px;font-weight:700}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #444955;border-radius:10px;background:#101114;color:#fff;font:inherit}button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:#f0f1f3;color:#111;font:700 14px system-ui;cursor:pointer}.err{margin-top:12px;color:#ff8290;font-size:13px}</style><main class="card"><h1>Autorizar DraftLab MCP</h1><p class="muted">Informe sua chave pessoal do MCP. Ela é validada pelo servidor e não é salva neste navegador.</p><form method="post" action="/authorize/complete"><input type="hidden" name="request" value="${safeHtml(requestToken)}"><label for="access_code">Chave pessoal do DraftLab MCP</label><input id="access_code" name="access_code" type="password" autocomplete="off" required autofocus><button type="submit">Autorizar conexão</button>${error ? `<p class="err">${safeHtml(error)}</p>` : ''}</form><p class="muted">Gere uma chave pessoal no painel MCP do DraftLab. Também é possível usar a chave de administrador.</p></main></html>`;
+  return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar ao DraftLab MCP</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101114;color:#f4f5f7;font:16px system-ui,-apple-system,Segoe UI,sans-serif}.card{box-sizing:border-box;width:min(420px,calc(100% - 28px));padding:26px;border:1px solid #30343c;border-radius:20px;background:#191b20;box-shadow:0 18px 60px #0008}h1{margin:0 0 8px;font-size:21px}.muted{color:#aab0ba;line-height:1.5;font-size:14px}label{display:block;margin:20px 0 7px;font-size:13px;font-weight:700}input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #444955;border-radius:10px;background:#101114;color:#fff;font:inherit}button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:#f0f1f3;color:#111;font:700 14px system-ui;cursor:pointer}.err{margin-top:12px;color:#ff8290;font-size:13px}</style><main class="card"><h1>Autorizar DraftLab MCP</h1><p class="muted">Informe sua chave pessoal do MCP. Ela é validada pelo servidor e não é salva neste navegador.</p><form method="post" action="/api/oauth/authorize/complete"><input type="hidden" name="request" value="${safeHtml(requestToken)}"><label for="access_code">Chave pessoal do DraftLab MCP</label><input id="access_code" name="access_code" type="password" autocomplete="off" required autofocus><button type="submit">Autorizar conexão</button>${error ? `<p class="err">${safeHtml(error)}</p>` : ''}</form><p class="muted">Gere uma chave pessoal no painel MCP do DraftLab. Também é possível usar a chave de administrador.</p></main></html>`;
 }
 
 function requestBase(req) {
@@ -227,7 +227,19 @@ async function handleAuthorizeComplete(req, res) {
   }
   const accessCode = String(body.access_code || '');
   const hasAdminKey = safeEqual(accessCode, secret);
-  const hasPersonalKey = hasAdminKey ? false : await verifyIndividualMcpToken(accessCode);
+  let hasPersonalKey = false;
+  if (!hasAdminKey) {
+    try {
+      hasPersonalKey = await verifyIndividualMcpToken(accessCode);
+    } catch (error) {
+      const status = Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : 503;
+      const message = status === 429
+        ? 'Muitas tentativas de validação. Aguarde alguns minutos e tente novamente.'
+        : 'Não foi possível validar a chave agora. Verifique sua conexão e tente novamente.';
+      sendHtml(res, status, loginPage(String(body.request || ''), message));
+      return;
+    }
+  }
   if (!hasAdminKey && !hasPersonalKey) {
     sendHtml(res, 401, loginPage(String(body.request || ''), 'Chave inválida ou revogada. Gere ou confira sua chave pessoal no painel MCP do DraftLab.'));
     return;
@@ -242,7 +254,7 @@ async function handleAuthorizeComplete(req, res) {
   const callback = new URL(transaction.redirect_uri);
   callback.searchParams.set('code', code);
   if (transaction.state !== undefined) callback.searchParams.set('state', transaction.state);
-  res.statusCode = 302;
+  res.statusCode = 303;
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Location', callback.toString());
   res.end();
