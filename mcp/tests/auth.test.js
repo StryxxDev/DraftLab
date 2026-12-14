@@ -15,7 +15,7 @@ async function requestWithEnvironment(env, authorization) {
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'auth-test', version: '1' } } })
     });
     const body = await response.text();
-    return { status: response.status, body };
+    return { status: response.status, body, headers: response.headers };
   } finally {
     await new Promise((resolve) => httpServer.close(resolve));
     if (previous.NODE_ENV === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous.NODE_ENV;
@@ -31,6 +31,7 @@ test('fails closed in production until a bearer secret is configured', async () 
 test('requires the configured bearer token before MCP requests', async () => {
   const unauthorized = await requestWithEnvironment({ NODE_ENV: 'production', MCP_BEARER_TOKEN: 'test-secret' });
   assert.equal(unauthorized.status, 401);
+  assert.match(unauthorized.headers.get('www-authenticate'), /resource_metadata="https:\/\/draftlab-mcp\.vercel\.app\/\.well-known\/oauth-protected-resource\/api\/mcp"/);
   const authorized = await requestWithEnvironment({ NODE_ENV: 'production', MCP_BEARER_TOKEN: 'test-secret' }, 'Bearer test-secret');
   assert.equal(authorized.status, 200);
 });

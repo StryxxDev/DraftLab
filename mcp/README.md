@@ -8,15 +8,19 @@ Servidor MCP remoto e stateless para conectar uma IA compatível com MCP ao cat�
 - `draftlab_project_schema`: apresenta formato, limites e exemplo.
 - `draftlab_export_rbxmx`: valida o JSON e retorna um `.rbxmx` para importar no Roblox Studio.
 
-O endpoint Vercel é `/api/mcp` e usa Streamable HTTP. Em produção, o handler falha fechado com HTTP 503 até `MCP_BEARER_TOKEN` ser configurado. Depois que a variável existe, toda chamada POST exige `Authorization: Bearer <token>` (comparação em tempo constante); requisições OPTIONS para preflight CORS não precisam de token. Em desenvolvimento local, a autorização é opcional se não houver variável definida.
+O endpoint Vercel é `/api/mcp` e usa Streamable HTTP. Em produção, o handler falha fechado com HTTP 503 até `MCP_BEARER_TOKEN` estar configurado; essa chave mestre fica exclusivamente no servidor e também assina os tokens OAuth. Toda chamada MCP exige `Authorization: Bearer <token>`. O servidor aceita chaves pessoais individuais, a chave mestre para compatibilidade administrativa e tokens OAuth de curta duração vinculados a uma chave pessoal.
 
-## Conectar um cliente MCP
+## Chaves pessoais e acesso
 
-Antes de publicar, crie um segredo aleatório forte (pelo menos 32 bytes) e salve-o como variável de ambiente Vercel `MCP_BEARER_TOKEN`, apenas para Production e Preview. Nunca coloque o token no Git, no bundle da interface, em logs ou em parâmetros de URL. Configure o cliente MCP remoto para a URL `https://<domínio-vercel>/api/mcp` e use a mesma credencial como header HTTP `Authorization: Bearer <token>`. Se o cliente não permitir headers de autorização personalizados, não desative a proteção: conecte-o a uma camada OAuth/gateway autenticado em vez de tornar o endpoint público. O servidor ainda não implementa OAuth.
+No painel MCP do DraftLab, qualquer visitante pode gerar uma chave individual, copiá-la, rotacioná-la ou revogá-la. O registro é aberto: qualquer pessoa na internet pode gerar a própria chave e usar as ferramentas. Isso separa as credenciais e permite revogar uma chave sem trocar as outras, mas não é um sistema de convites nem restringe quem pode se cadastrar. A geração tem limite de cinco por IP a cada 24 horas e as chaves expiram após 365 dias.
+
+A chave pessoal é exibida uma vez e fica salva no armazenamento local daquele navegador para permitir copiar ou rotacionar depois. O banco Supabase `DraftLab MCP` guarda apenas o hash SHA-256, o sufixo e metadados, nunca o valor em texto puro. A tabela não tem acesso direto por clientes; só RPCs estreitas controlam emissão, validação, rotação e revogação. A rotação substitui a chave imediatamente e também invalida os tokens OAuth vinculados. A chave mestre `MCP_BEARER_TOKEN` não é mostrada nem embutida no app ou no APK.
+
+A aplicação MCP em Vercel precisa das variáveis de produção `MCP_BEARER_TOKEN`, `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`. A chave publicável Supabase é usada pelo servidor para chamar apenas as funções de token; nunca use uma chave Supabase `secret`/service-role no bundle do app.
 
 ### Conectar Claude, ChatGPT ou outro cliente MCP
 
-No app DraftLab, abra **IA** para copiar o endpoint oficial `https://draftlab-mcp.vercel.app/api/mcp`. No cliente de IA, adicione um servidor MCP remoto usando Streamable HTTP e autenticação Bearer. Use como token o valor de `MCP_BEARER_TOKEN` configurado nas variáveis do projeto DraftLab MCP na Vercel. O cliente deve permitir o cabeçalho `Authorization: Bearer`; o DraftLab não publica nem embute esse segredo no APK. Cada cliente tem seu próprio fluxo de configuração. Clientes que exigem OAuth em vez de Bearer ainda não são compatíveis com a autenticação atual.
+No app DraftLab, abra o painel **MCP**, gere sua chave pessoal e copie o endpoint `https://draftlab-mcp.vercel.app/api/mcp`. No Claude, adicione o endereço como servidor MCP remoto via Streamable HTTP, inicie o login OAuth e cole a chave pessoal na página de autorização segura do DraftLab. Em clientes que aceitam Bearer manual, configure `Authorization: Bearer <sua chave pessoal>`. Não cole a chave em conversas. Se rotacionar ou revogar a chave, atualize ou remova a credencial nos clientes conectados.
 
 As ferramentas são acessadas pelo cliente de IA externo e não pelo chat interno do DraftLab. A integração fornece catálogo de classes Roblox, formato de projeto e exportação RBXMX.
 
