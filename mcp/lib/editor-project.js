@@ -26,7 +26,7 @@ export const EDITOR_PROJECT_SCHEMA = Object.freeze({
   project: {
     required: ['id', 'name', 'nodes'],
     optional: ['anim', 'z', 'px', 'py', 'updated', 'thumb'],
-    fieldTypes: { id: 'string', name: 'string (1–80 chars)', nodes: 'array of native editor nodes', anim: 'optional {clips:[clip],cur:clipId|null}', z: 'number', px: 'number', py: 'number', updated: 'timestamp in milliseconds or number', thumb: 'empty string, safe Base64 image, or HTTPS URL' },
+    fieldTypes: { id: 'string', name: 'string (1–80 chars)', nodes: 'array of native editor nodes', anim: 'null or {clips:[clip],cur:clipId|null}', z: 'number', px: 'number', py: 'number', updated: 'timestamp in milliseconds or number', thumb: 'empty string, safe Base64 image, or HTTPS URL' },
     maxNodes: MAX_NODES,
     maxBytes: MAX_PROJECT_BYTES,
     example: { id: 'projeto_01', name: 'Minha tela', nodes: [] }
@@ -63,7 +63,7 @@ export const EDITOR_PROJECT_SCHEMA = Object.freeze({
     { id: 'shape_1', type: 'shape', name: 'Triângulo', x: 30, y: 410, w: 80, h: 70, kind: 'triangulo', pts: [[0.5, 0], [1, 1], [0, 1]], fill: '#f97316', fillOn: true, parent: 'frame_1' },
     { id: 'art_1', type: 'art', name: 'Arte vetorial', x: 130, y: 410, w: 80, h: 70, pts: [[0.5, 0], [1, 1], [0, 1]], fill: '#22c55e', fillOn: true, parent: 'frame_1' }
   ],
-  animation: { optional: 'anim={clips:[...],cur:<clip id|null>}', clip: { id: 'ID seguro', name: 'texto', dur: 'duração positiva em segundos', loop: ['once', 'loop', 'pingpong'], speed: 'velocidade positiva', auto: 'boolean', tr: 'mapa de tracks por node ID e propriedade; cada track contém keyframes' } },
+  animation: { optional: 'anim={clips:[...],cur:<clip id|null>}', clip: { id: 'ID seguro', name: 'texto', dur: 'duração positiva em segundos', loop: ['once', 'loop', 'pingpong'], speed: 'velocidade positiva', auto: 'boolean', tr: 'mapa nodeId -> propriedade -> [{t,v,e?}]' }, trackExample: { nodeId: { x: [{ t: 0, v: 0, e: 'Quad.InOut' }, { t: 1, v: 100, e: 'Quad.InOut' }], fill: [{ t: 0, v: '#ffffff' }, { t: 1, v: '#ff0000' }] } }, keyframeProps: ['x', 'y', 'w', 'h', 'rot', 'op', 'r', 's', 'fill'] },
   constraints: [
     'IDs únicos de até 80 caracteres; x/y/w/h são obrigatórios e w/h devem ser positivos.',
     'Frames e formas precisam de preenchimento ou contorno visível; texto precisa de texto, tamanho e cor; imagens precisam de src HTTPS/data válido ou rp.Image Roblox.',
@@ -247,11 +247,12 @@ export function normalizeEditorProject(input, expectedId = null) {
   }
   inspectJson(project);
   rejectUnknownFields(project, PROJECT_FIELDS, 'A raiz do projeto');
-  for (const key of ['z', 'px', 'py', 'updated']) {
-    if (project[key] !== undefined && !finiteNumber(project[key], -100_000_000, 100_000_000)) throw new Error(`O campo ${key} do projeto deve ser um número finito.`);
+  const projectNumericRanges = { z: [0.0001, 1_000], px: [-100_000_000, 100_000_000], py: [-100_000_000, 100_000_000], updated: [0, 8_640_000_000_000_000] };
+  for (const [key, [min, max]] of Object.entries(projectNumericRanges)) {
+    if (project[key] !== undefined && !finiteNumber(project[key], min, max)) throw new Error(`O campo ${key} do projeto deve ser um número entre ${min} e ${max}.`);
   }
   if (project.thumb !== undefined && project.thumb !== '' && !validImageSource(project.thumb)) throw new Error('thumb deve ser vazio ou uma imagem Base64 segura ou URL HTTPS.');
-  if (project.anim !== undefined) {
+  if (project.anim !== undefined && project.anim !== null) {
     const anim = project.anim;
     if (!anim || typeof anim !== 'object' || Array.isArray(anim) || Object.getPrototypeOf(anim) !== Object.prototype) throw new Error('anim deve ser um objeto {clips, cur}.');
     rejectUnknownFields(anim, new Set(['clips', 'cur']), 'anim');
@@ -269,6 +270,30 @@ export function normalizeEditorProject(input, expectedId = null) {
       if (!finiteNumber(clip.speed, 0.01, 100)) throw new Error(`${where}.speed deve estar entre 0.01 e 100.`);
       if (typeof clip.auto !== 'boolean') throw new Error(`${where}.auto deve ser boolean.`);
       if (!clip.tr || typeof clip.tr !== 'object' || Array.isArray(clip.tr) || Object.getPrototypeOf(clip.tr) !== Object.prototype) throw new Error(`${where}.tr deve ser um mapa de tracks.`);
+      const trackProps = new Set(['x', 'y', 'w', 'h', 'rot', 'op', 'r', 's', 'fill']);
+      const easing = /^(?:Linear|Sine|Quad|Cubic|Quart|Quint|Expo|Circ|Back|Elastic|Bounce)(?:\.(?:In|Out|InOut))?$/;
+      for (const [nodeId, tracks] of Object.entries(clip.tr)) {
+        if (!SAFE_ID.test(nodeId) || !tracks || typeof tracks !== 'object' || Array.isArray(tracks) || Object.getPrototypeOf(tracks) !== Object.prototype) throw new Error(`${where}.tr deve mapear IDs de nó a objetos de propriedades.`);
+        rejectUnknownFields(tracks, trackProps, `${where}.tr.${nodeId}`);
+        for (const [property, frames] of Object.entries(tracks)) {
+          if (!Array.isArray(frames) || frames.length > 1_000) throw new Error(`${where}.tr.${nodeId}.${property} deve ser uma lista de até 1000 keyframes.`);
+          let previousTime = -1;
+          for (const [frameIndex, frame] of frames.entries()) {
+            const frameWhere = `${where}.tr.${nodeId}.${property}[${frameIndex}]`;
+            if (!frame || typeof frame !== 'object' || Array.isArray(frame) || Object.getPrototypeOf(frame) !== Object.prototype) throw new Error(`${frameWhere} deve ser um objeto.`);
+            rejectUnknownFields(frame, new Set(['t', 'v', 'e']), frameWhere);
+            if (!finiteNumber(frame.t, 0, clip.dur) || frame.t <= previousTime) throw new Error(`${frameWhere}.t deve estar em ordem crescente entre 0 e a duração.`);
+            previousTime = frame.t;
+            if (property === 'fill') {
+              if (!validColor(frame.v)) throw new Error(`${frameWhere}.v deve ser uma cor #RRGGBB.`);
+            } else {
+              const ranges = { x: [-100_000, 100_000], y: [-100_000, 100_000], w: [0.01, 100_000], h: [0.01, 100_000], rot: [-360, 360], op: [0, 1], r: [0, 100_000], s: [0.01, 100] };
+              if (!finiteNumber(frame.v, ...ranges[property])) throw new Error(`${frameWhere}.v tem um valor inválido para ${property}.`);
+            }
+            if (frame.e !== undefined && (typeof frame.e !== 'string' || !easing.test(frame.e))) throw new Error(`${frameWhere}.e contém uma curva de suavização inválida.`);
+          }
+        }
+      }
     }
     if (anim.cur !== undefined && anim.cur !== null && (typeof anim.cur !== 'string' || !clipIds.has(anim.cur))) throw new Error('anim.cur deve ser null ou o id de uma animação existente.');
   }
@@ -285,9 +310,16 @@ export function normalizeEditorProject(input, expectedId = null) {
   }
   const ids = new Set();
   project.nodes.forEach((node, index) => validateNode(node, index, ids));
+  const nodesById = new Map(project.nodes.map((node) => [node.id, node]));
   for (const [index, node] of project.nodes.entries()) {
     if (node.parent && !ids.has(node.parent)) throw new Error(`O nó ${index + 1} aponta para um parent inexistente (${node.parent}).`);
-    if (node.parent === node.id) throw new Error(`O nó ${index + 1} não pode ser pai de si mesmo.`);
+    const visited = new Set([node.id]);
+    let parentId = node.parent;
+    while (parentId) {
+      if (visited.has(parentId)) throw new Error(`A hierarquia do nó ${index + 1} contém um ciclo de parents (${parentId}).`);
+      visited.add(parentId);
+      parentId = nodesById.get(parentId)?.parent || null;
+    }
   }
   return JSON.parse(serialized);
 }

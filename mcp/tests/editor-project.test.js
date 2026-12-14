@@ -23,6 +23,8 @@ test('normalizes valid native editor fields without dropping them', () => {
   project.nodes[1].rp = { Text: 'Olá' };
   project.nodes[1].mods = [{ id: 'modifier_1', k: 'UICorner', p: { off: 4 } }];
   assert.deepEqual(normalizeEditorProject(project), project);
+  const savedWithoutAnimation = valid(); savedWithoutAnimation.anim = null;
+  assert.deepEqual(normalizeEditorProject(savedWithoutAnimation), savedWithoutAnimation);
 });
 
 test('rejects malformed JSON, mismatched IDs and unsupported node types with accepted types', () => {
@@ -58,11 +60,28 @@ test('rejects unknown project and node fields instead of silently accepting them
   assert.throws(() => normalizeEditorProject(invalidAnimation), /loop deve ser once, loop ou pingpong/);
 });
 
+test('accepts DraftLab animation and project metadata; rejects invalid types', () => {
+  const project = valid();
+  project.z = 1; project.px = 80; project.py = 70; project.updated = 1_800_000_000_000; project.thumb = '';
+  project.anim = { clips: [{ id: 'clip_1', name: 'Entrada', dur: 1.5, loop: 'pingpong', speed: 1, auto: false, tr: { text_1: { x: [{ t: 0, v: 10, e: 'Quad.InOut' }, { t: 1, v: 40, e: 'Sine.Out' }], fill: [{ t: 0, v: '#111111' }, { t: 1, v: '#ffffff' }] } } }], cur: 'clip_1' };
+  assert.deepEqual(normalizeEditorProject(project), project);
+  const badRoot = structuredClone(project); badRoot.px = '80';
+  assert.throws(() => normalizeEditorProject(badRoot), /px do projeto deve ser um número/);
+  const badCurrentClip = structuredClone(project); badCurrentClip.anim.cur = 'missing';
+  assert.throws(() => normalizeEditorProject(badCurrentClip), /id de uma animação existente/);
+  const unsortedTrack = structuredClone(project); unsortedTrack.anim.clips[0].tr.text_1.x.reverse();
+  assert.throws(() => normalizeEditorProject(unsortedTrack), /t deve estar em ordem crescente/);
+  const unknownTrack = structuredClone(project); unknownTrack.anim.clips[0].tr.text_1.opacity = [{ t: 0, v: 0.5 }];
+  assert.throws(() => normalizeEditorProject(unknownTrack), /campo\(s\) desconhecido\(s\): opacity/);
+});
+
 test('rejects duplicate/orphan parents, unsafe styles and invalid dimensions', () => {
   const duplicate = valid(); duplicate.nodes[1].id = duplicate.nodes[0].id;
   assert.throws(() => normalizeEditorProject(duplicate), /id único/);
   const orphan = valid(); orphan.nodes[1].parent = 'missing';
   assert.throws(() => normalizeEditorProject(orphan), /parent inexistente/);
+  const cycle = valid(); cycle.nodes[0].parent = 'text_1';
+  assert.throws(() => normalizeEditorProject(cycle), /ciclo de parents/);
   const unsafe = valid(); unsafe.nodes[0].cls = 'Frame; alert(1)';
   assert.throws(() => normalizeEditorProject(unsafe), /letras, números/);
   const zeroWidth = valid(); zeroWidth.nodes[0].w = 0;
