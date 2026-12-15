@@ -2,6 +2,7 @@
   "name": "draftlab-desktop",
   "version": "1.52.0",
   "description": "DraftLab desktop app for Windows and Linux",
+  "author": "DraftLab",
   "private": true,
   "main": "main.cjs",
   "scripts": {

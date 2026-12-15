@@ -86,7 +86,13 @@ jobs:
           result=$?
           cat build.log
           if [ "$result" -ne 0 ]; then
-            tail -n 30 build.log | while IFS= read -r line; do
+            {
+              echo '### Desktop packaging failure (last 100 log lines)'
+              echo '```text'
+              tail -n 100 build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            grep -Ei 'error|failed|cannot|exception|ENOENT|not found' build.log | tail -n 15 | while IFS= read -r line; do
               line=${line//'%'/'%25'}
               line=${line//$'\\r'/'%0D'}
               line=${line//'::'/'%3A%3A'}
@@ -94,6 +100,15 @@ jobs:
             done
             exit "$result"
           fi
+
+      - name: Upload Linux packaging log on failure
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DraftLab-linux-build-log
+          path: desktop/build.log
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
