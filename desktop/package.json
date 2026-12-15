@@ -40,6 +40,7 @@
     "artifactName": "DraftLab-${version}-${arch}.${ext}",
     "win": {
       "target": ["nsis"],
+      "artifactName": "DraftLab-Windows.${ext}",
       "icon": "generated/draftlab.ico"
     },
     "nsis": {
@@ -52,6 +53,7 @@
     },
     "linux": {
       "target": ["AppImage", "deb"],
+      "artifactName": "DraftLab-Linux.${ext}",
       "category": "Graphics",
       "icon": "mobile/draftlab-logo.png",
       "synopsis": "Visual editor for Roblox interfaces",

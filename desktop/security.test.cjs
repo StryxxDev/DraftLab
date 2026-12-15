@@ -54,6 +54,8 @@ test('packaged app uses the current shared editor UI and stable product identity
   const pkg = require('./package.json');
   assert.equal(pkg.build.productName, 'DraftLab');
   assert.equal(pkg.build.appId, 'com.draftlab.desktop');
+  assert.equal(pkg.build.win.artifactName, 'DraftLab-Windows.${ext}');
+  assert.equal(pkg.build.linux.artifactName, 'DraftLab-Linux.${ext}');
   assert.ok(fs.statSync(page).size > 100_000, 'shared editor HTML should be bundled');
   assert.match(fs.readFileSync(page, 'utf8'), /<html/);
   assert.ok(pkg.build.files.includes('mobile/index.html'));
