@@ -1,0 +1,59 @@
+{
+  "name": "draftlab-desktop",
+  "version": "1.52.0",
+  "description": "DraftLab desktop app for Windows and Linux",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "test": "node --test",
+    "stage:ui": "node scripts/stage-ui.cjs",
+    "build:icons": "node scripts/build-icons.cjs",
+    "dist:linux": "npm run stage:ui && npm run build:icons && electron-builder --linux AppImage deb --x64",
+    "dist:win": "npm run stage:ui && npm run build:icons && electron-builder --win nsis --x64",
+    "smoke": "electron --no-sandbox smoke.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "png-to-ico": "3.0.2"
+  },
+  "build": {
+    "appId": "com.draftlab.desktop",
+    "productName": "DraftLab",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "security.cjs",
+      "app-protocol.cjs",
+      "mobile/index.html",
+      "mobile/draftlab-logo.png",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "main.cjs"
+    },
+    "artifactName": "DraftLab-${version}-${arch}.${ext}",
+    "win": {
+      "target": ["nsis"],
+      "icon": "generated/draftlab.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DraftLab"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Graphics",
+      "icon": "mobile/draftlab-logo.png",
+      "synopsis": "Visual editor for Roblox interfaces",
+      "maintainer": "DraftLab"
+    }
+  }
+}

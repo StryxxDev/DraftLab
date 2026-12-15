@@ -1,0 +1,127 @@
+name: Build DraftLab for Windows and Linux
+
+on:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'mobile/index.html'
+      - 'mobile/draftlab-logo.png'
+      - '.github/workflows/desktop.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'mobile/index.html'
+      - 'mobile/draftlab-logo.png'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag to receive the desktop installers (for example v52)
+        required: false
+        type: string
+      publish:
+        description: Attach installers to the selected existing release after both builds pass
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            script: dist:win
+            artifacts: desktop/dist/*.exe
+          - os: ubuntu-latest
+            target: linux
+            script: dist:linux
+            artifacts: |
+              desktop/dist/*.AppImage
+              desktop/dist/*.deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Run desktop security and packaging tests
+        working-directory: desktop
+        run: npm test
+
+      - name: Smoke-test the actual editor UI on Linux
+        if: runner.os == 'Linux'
+        working-directory: desktop
+        run: xvfb-run -a npm run smoke
+
+      - name: Build installer
+        working-directory: desktop
+        run: npm run ${{ matrix.script }}
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: DraftLab-${{ matrix.target }}-x64
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Attach tested installers to release
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Validate target release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE_TAG" ]; then
+            echo "Provide an existing release_tag before publishing."
+            exit 1
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+
+      - name: Download Windows and Linux installer artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish tested installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(release-assets/*.exe release-assets/*.AppImage release-assets/*.deb)
+          if [ "${#files[@]}" -ne 3 ]; then
+            echo "Expected one Windows installer, one Linux AppImage, and one Linux .deb; found ${#files}."
+            printf '%s\n' "${files[@]}"
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" "${files[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
