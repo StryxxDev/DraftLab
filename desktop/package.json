@@ -3,6 +3,7 @@
   "version": "1.52.0",
   "description": "DraftLab desktop app for Windows and Linux",
   "author": "DraftLab",
+  "homepage": "https://github.com/StryxxDev/DraftLab",
   "private": true,
   "main": "main.cjs",
   "scripts": {
