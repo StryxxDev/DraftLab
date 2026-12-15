@@ -58,16 +58,37 @@ app.whenReady().then(async () => {
           return value === 'ok';
         } catch { return false; }
       })();
+      const fields = document.querySelector('#fields');
+      const previousHidden = fields.hidden;
+      fields.hidden = false;
+      const search = document.querySelector('#prop-search');
+      search.value = 'largura';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      const dimensionSection = document.querySelector('#fields details[data-t="Posição e tamanho"]');
+      const propertySearchWorks = Boolean(search.getAttribute('aria-label')
+        && dimensionSection?.open
+        && [...dimensionSection.querySelectorAll('label')].some(label =>
+          label.textContent.toLowerCase().includes('largura') && !label.hasAttribute('data-prop-hidden'))
+        && document.querySelector('#prop-no-results').hidden);
+      search.value = '';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      fields.hidden = previousHidden;
       return {
         title: document.title,
         ready: document.readyState,
         editor: Boolean(document.querySelector('#top') && document.querySelector('#stage')),
+        organizedProperties: Boolean(document.querySelector('#prop-searchbar')
+          && document.querySelectorAll('#fields details.sec > summary').length >= 6
+          && propertySearchWorks),
         secureContext: window.isSecureContext,
         localStorage: secureStorage
       };
     })()`);
     if (!result.title || result.ready !== 'complete' || !result.editor) {
       throw new Error(`Editor did not initialize: ${JSON.stringify(result)}`);
+    }
+    if (!result.organizedProperties) {
+      throw new Error(`Property inspector search or section layout failed: ${JSON.stringify(result)}`);
     }
     if (!result.secureContext || !result.localStorage) {
       throw new Error(`Required browser features unavailable: ${JSON.stringify(result)}`);
