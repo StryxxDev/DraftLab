@@ -1,3 +1,7 @@
 mcp/node_modules/
 mcp/.vercel/
 mcp/.next/
+desktop/node_modules/
+desktop/dist/
+desktop/generated/
+desktop/mobile/

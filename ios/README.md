@@ -1,13 +1,13 @@
 # DraftLab para iOS
 
-Este projeto empacota `mobile/index.html` e `mobile/draftlab-logo.png` em um app iOS com `WKWebView`. A interface continua local no pacote e mantém o salvamento dos projetos no armazenamento do WebKit. Exportações por download Blob são encaminhadas ao seletor **Arquivos** do iOS.
+O DraftLab é um estúdio visual para criar e editar interfaces, telas e elementos gráficos destinados ao Roblox. No iPhone e no iPad, o app reúne o editor em um WebView local e mantém os projetos no armazenamento do dispositivo. A exportação de interfaces para o Roblox Studio é feita no formato RBXMX.
 
-## IPA para instalação por sideload
+## Release para iOS
 
-O workflow `.github/workflows/ios.yml` compila o app iOS sem certificado de distribuição Apple nem perfil de provisionamento e anexa `DraftLab-Unsigned.ipa` ao release estável mais recente do DraftLab. Não são necessários secrets de assinatura Apple para gerar o pacote.
+O release inclui `DraftLab.ipa`, compilado sem certificado de distribuição Apple ou perfil de provisionamento. O pacote é preparado para sideload: **não pode ser instalado diretamente enquanto não for assinado**. Baixe o IPA, importe-o em um método confiável como KSign ou ESign e conclua a assinatura antes de instalar.
 
-**O IPA não pode ser instalado diretamente enquanto estiver sem assinatura.** Baixe-o do GitHub Release e importe-o em um instalador de sideload confiável, como KSign ou ESign, para que esse método faça a assinatura necessária antes da instalação. O certificado/perfil usado, a confiança do dispositivo, a validade e a possibilidade de revogação dependem do método de assinatura escolhido. O pacote não é uma versão da App Store nem contém certificados privados do DraftLab.
+O certificado e o perfil usados, a confiança no desenvolvedor, a validade e a possibilidade de revogação dependem do método escolhido. O IPA não é uma distribuição da App Store e não contém certificados privados do DraftLab.
 
-Para uma execução manual do workflow, o campo `release_tag` aceita uma tag existente (por exemplo, `v52`); `latest` usa o release estável mais recente. A ação substitui o asset `DraftLab-Unsigned.ipa` se já existir naquele release.
+O workflow `.github/workflows/ios.yml` valida o app e o pacote IPA no macOS e publica o arquivo no release estável mais recente. Não são necessários secrets de assinatura Apple. Para uma execução manual, `release_tag` pode apontar para uma tag existente, como `v52`; `latest` seleciona o release estável mais recente.
 
-O projeto usa `ios/DraftLab.xcodeproj` e a scheme compartilhada `DraftLab`. O editor HTML e o logo são referenciados diretamente de `mobile/` para evitar manter cópias divergentes.
+O projeto usa `ios/DraftLab.xcodeproj` e a scheme compartilhada `DraftLab`. O editor HTML e o logo são referenciados diretamente de `mobile/` para evitar cópias divergentes.

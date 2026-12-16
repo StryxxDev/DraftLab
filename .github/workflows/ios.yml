@@ -8,6 +8,11 @@ on:
         required: false
         default: latest
         type: string
+      marketing_version:
+        description: App version to embed in the iOS app (for example 1.53.0)
+        required: false
+        default: ''
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -35,9 +40,11 @@ jobs:
       - name: Build iOS app without a distribution signature
         env:
           IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          IOS_MARKETING_VERSION: ${{ github.event.inputs.marketing_version }}
         run: |
           set -euo pipefail
           BUNDLE_ID="${IOS_BUNDLE_ID:-com.draftlab.app.ios}"
+          MARKETING_VERSION="${IOS_MARKETING_VERSION:-1.53.0}"
           DERIVED_DATA="$RUNNER_TEMP/DraftLab-DerivedData"
           xcodebuild \
             -project ios/DraftLab.xcodeproj \
@@ -51,7 +58,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-            MARKETING_VERSION="1.0.${GITHUB_RUN_NUMBER}" \
+            MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
           APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/DraftLab.app"
           test -d "$APP_PATH"
@@ -66,33 +73,33 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/ipa-work/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa-work/Payload/DraftLab.app"
-          (cd "$RUNNER_TEMP/ipa-work" && /usr/bin/zip -qry "$RUNNER_TEMP/DraftLab-Unsigned.ipa" Payload)
-          /usr/bin/unzip -t "$RUNNER_TEMP/DraftLab-Unsigned.ipa"
-          /usr/bin/unzip -l "$RUNNER_TEMP/DraftLab-Unsigned.ipa" | grep -F 'Payload/DraftLab.app/Info.plist'
+          (cd "$RUNNER_TEMP/ipa-work" && /usr/bin/zip -qry "$RUNNER_TEMP/DraftLab.ipa" Payload)
+          /usr/bin/unzip -t "$RUNNER_TEMP/DraftLab.ipa"
+          /usr/bin/unzip -l "$RUNNER_TEMP/DraftLab.ipa" | grep -F 'Payload/DraftLab.app/Info.plist'
 
-      - name: Upload unsigned IPA build artifact
+      - name: Upload iOS sideload IPA build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DraftLab-Unsigned-iOS-IPA
-          path: ${{ runner.temp }}/DraftLab-Unsigned.ipa
+          name: DraftLab-iOS-IPA
+          path: ${{ runner.temp }}/DraftLab.ipa
           if-no-files-found: error
           retention-days: 30
 
   publish:
     name: Attach IPA to GitHub release
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download unsigned IPA artifact
+      - name: Download iOS sideload IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: DraftLab-Unsigned-iOS-IPA
+          name: DraftLab-iOS-IPA
           path: ipa
 
-      - name: Attach unsigned IPA to the selected GitHub release
+      - name: Attach iOS sideload IPA to the selected GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_RELEASE_TAG: ${{ github.event.inputs.release_tag }}
@@ -108,15 +115,15 @@ jobs:
             exit 1
           fi
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$RELEASE_TAG" ipa/DraftLab-Unsigned.ipa \
+          gh release upload "$RELEASE_TAG" ipa/DraftLab.ipa \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/release-notes.md"
-          if ! grep -Fq '## iOS sideloading' "$RUNNER_TEMP/release-notes.md"; then
+          if ! grep -Fq 'DraftLab.ipa' "$RUNNER_TEMP/release-notes.md"; then
             cat >> "$RUNNER_TEMP/release-notes.md" <<'NOTES'
 
-          ## iOS sideloading
-          `DraftLab-Unsigned.ipa` is intentionally distributed without an Apple distribution signature or provisioning profile. It is not ready to install directly: import it into a trusted sideloading tool such as KSign or ESign and sign it with a certificate/profile accepted by your device. Certificate trust, device eligibility, expiration, and revocation depend on the signing method you choose.
+          ## Instalação iOS por sideload
+          `DraftLab.ipa` é preparado sem assinatura de distribuição Apple e sem perfil de provisionamento. Para instalar, importe o arquivo no KSign, ESign ou em outro método confiável e conclua a assinatura antes de abrir o app. A confiança, a validade e a revogação dependem do certificado e do método escolhidos.
           NOTES
           fi
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"
