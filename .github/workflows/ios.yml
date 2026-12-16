@@ -87,7 +87,7 @@ jobs:
 
   publish:
     name: Attach IPA to GitHub release
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     permissions:
