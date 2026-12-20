@@ -1,6 +1,5 @@
 import PhotosUI
 import UIKit
-import UniformTypeIdentifiers
 import WebKit
 
 @main
@@ -19,10 +18,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-final class DraftLabViewController: UIViewController, UIDocumentPickerDelegate, PHPickerViewControllerDelegate, WKUIDelegate {
+final class DraftLabViewController: UIViewController, UIDocumentPickerDelegate, PHPickerViewControllerDelegate {
     private var webView: WKWebView!
     private var pendingExportURL: URL?
-    private var openPanelCompletion: (([URL]?) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -35,6 +33,7 @@ final class DraftLabViewController: UIViewController, UIDocumentPickerDelegate, 
         let content = WKUserContentController()
         let handler = ExportMessageHandler(owner: self)
         content.add(handler, name: "draftlabExport")
+        content.add(PhotoPickerMessageHandler(owner: self), name: "draftlabPhotoPicker")
         content.addUserScript(WKUserScript(
             source: Self.downloadHook,
             injectionTime: .atDocumentEnd,
@@ -46,7 +45,6 @@ final class DraftLabViewController: UIViewController, UIDocumentPickerDelegate, 
         configuration.websiteDataStore = .default()
 
         webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.uiDelegate = self
         webView.translatesAutoresizingMaskIntoConstraints = false
         webView.isOpaque = false
         webView.backgroundColor = view.backgroundColor
@@ -60,92 +58,58 @@ final class DraftLabViewController: UIViewController, UIDocumentPickerDelegate, 
         ])
     }
 
-    func webView(
-        _ webView: WKWebView,
-        runOpenPanelWith parameters: WKOpenPanelParameters,
-        initiatedByFrame frame: WKFrameInfo,
-        completionHandler: @escaping ([URL]?) -> Void
-    ) {
-        guard presentedViewController == nil, openPanelCompletion == nil else {
-            completionHandler(nil)
-            return
-        }
-        openPanelCompletion = completionHandler
-
-        if parameters.acceptTypes.contains(where: { $0.lowercased().hasPrefix("image/") }) {
-            var configuration = PHPickerConfiguration()
-            configuration.filter = .images
-            configuration.selectionLimit = parameters.allowsMultipleSelection ? 0 : 1
-            let picker = PHPickerViewController(configuration: configuration)
-            picker.delegate = self
-            present(picker, animated: true)
-            return
-        }
-
-        let acceptedTypes = parameters.acceptTypes.compactMap { value -> UTType? in
-            let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            if value.hasPrefix(".") {
-                return UTType(filenameExtension: String(value.dropFirst()))
-            }
-            return UTType(mimeType: value)
-        }
-        let picker = UIDocumentPickerViewController(
-            forOpeningContentTypes: acceptedTypes.isEmpty ? [.item] : acceptedTypes,
-            asCopy: true
-        )
-        picker.allowsMultipleSelection = parameters.allowsMultipleSelection
+    fileprivate func presentBackgroundPhotoPicker() {
+        guard presentedViewController == nil else { return }
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = self
         present(picker, animated: true)
     }
 
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true) { [weak self] in
-            guard let self else { return }
-            guard let provider = results.first?.itemProvider else {
-                self.finishOpenPanel(nil)
-                return
-            }
-
+            guard let self, let provider = results.first?.itemProvider else { return }
             provider.loadObject(ofClass: UIImage.self) { [weak self] object, _ in
-                guard let self else { return }
-                guard let image = object as? UIImage,
-                      let payload = self.imageFileData(image) else {
-                    DispatchQueue.main.async { self.finishOpenPanel(nil) }
-                    return
-                }
-
-                let url = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("DraftLab-Photo-\(UUID().uuidString).\(payload.fileExtension)")
-                do {
-                    try payload.data.write(to: url, options: .atomic)
-                    DispatchQueue.main.async {
-                        self.finishOpenPanel([url])
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 300) {
-                            try? FileManager.default.removeItem(at: url)
-                        }
-                    }
-                } catch {
-                    DispatchQueue.main.async { self.finishOpenPanel(nil) }
+                guard let self,
+                      let image = object as? UIImage,
+                      let payload = self.backgroundImageData(image),
+                      let dataURL = self.jsonString("data:\(payload.mimeType);base64,\(payload.data.base64EncodedString())") else { return }
+                DispatchQueue.main.async {
+                    self.webView.evaluateJavaScript("window.__draftLabReceiveBackgroundPhoto && window.__draftLabReceiveBackgroundPhoto(\(dataURL));")
                 }
             }
         }
     }
 
-    private func imageFileData(_ image: UIImage) -> (data: Data, fileExtension: String)? {
+    private func backgroundImageData(_ image: UIImage) -> (data: Data, mimeType: String)? {
         let alphaInfo = image.cgImage?.alphaInfo
         let hasAlpha = alphaInfo == .first || alphaInfo == .last
             || alphaInfo == .premultipliedFirst || alphaInfo == .premultipliedLast
-        if hasAlpha, let data = image.pngData() {
-            return (data, "png")
+        let imageSize = image.size
+        let pixelCount = max(1, imageSize.width * imageSize.height)
+        let scale = min(1, 2560 / max(imageSize.width, imageSize.height), sqrt(5_500_000 / pixelCount))
+        let targetSize = CGSize(width: max(1, (imageSize.width * scale).rounded()),
+                                height: max(1, (imageSize.height * scale).rounded()))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = !hasAlpha
+        let resized = UIGraphicsImageRenderer(size: targetSize, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: targetSize))
         }
-        guard let data = image.jpegData(compressionQuality: 0.92) else { return nil }
-        return (data, "jpg")
+        if hasAlpha, let data = resized.pngData() {
+            return (data, "image/png")
+        }
+        guard let data = resized.jpegData(compressionQuality: 0.88) else { return nil }
+        return (data, "image/jpeg")
     }
 
-    private func finishOpenPanel(_ urls: [URL]?) {
-        let completion = openPanelCompletion
-        openPanelCompletion = nil
-        completion?(urls)
+    private func jsonString(_ value: String) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else {
+            return nil
+        }
+        return String(data: data, encoding: .utf8)
     }
 
     private func loadEditor() {
@@ -185,19 +149,11 @@ final class DraftLabViewController: UIViewController, UIDocumentPickerDelegate, 
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        if openPanelCompletion != nil {
-            finishOpenPanel(urls)
-        } else {
-            removePendingExport()
-        }
+        removePendingExport()
     }
 
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        if openPanelCompletion != nil {
-            finishOpenPanel(nil)
-        } else {
-            removePendingExport()
-        }
+        removePendingExport()
     }
 
     private func removePendingExport() {
@@ -254,5 +210,18 @@ private final class ExportMessageHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         owner?.saveExport(message.body)
+    }
+}
+
+private final class PhotoPickerMessageHandler: NSObject, WKScriptMessageHandler {
+    weak var owner: DraftLabViewController?
+
+    init(owner: DraftLabViewController) {
+        self.owner = owner
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.body as? String == "background" else { return }
+        owner?.presentBackgroundPhotoPicker()
     }
 }
