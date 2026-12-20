@@ -9,9 +9,9 @@ on:
         default: latest
         type: string
       marketing_version:
-        description: App version to embed in the iOS app (for example 1.53.0)
+        description: App version to embed in the iOS app (for example 1.54.0)
         required: false
-        default: ''
+        default: 1.54.0
         type: string
   pull_request:
     branches: [main]
@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           BUNDLE_ID="${IOS_BUNDLE_ID:-com.draftlab.app.ios}"
-          MARKETING_VERSION="${IOS_MARKETING_VERSION:-1.53.0}"
+          MARKETING_VERSION="${IOS_MARKETING_VERSION:-1.54.0}"
           DERIVED_DATA="$RUNNER_TEMP/DraftLab-DerivedData"
           xcodebuild \
             -project ios/DraftLab.xcodeproj \
